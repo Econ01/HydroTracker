@@ -58,12 +58,12 @@
          rendered inside the Glance widget.
          ============================================================================ -->
     <string name="widget_large_label">HydroTracker</string>
-    <string name="widget_large_description">Adaptive hydration progress and quick-add actions</string>
-    <string name="widget_quick_add_label">HydroTracker Quick Add</string>
-    <string name="widget_quick_add_description">Resizable buttons for adding water with one tap</string>
+    <string name="widget_large_description">Progression de l’hydratation quotidienne et actions d’ajout rapide</string>
+    <string name="widget_quick_add_label">Ajout rapide d\'HydroTracker</string>
+    <string name="widget_quick_add_description">Boutons redimensionnables pour ajouter de l\'eau en un clic</string>
     <string name="widget_of_goal_format">%1$s sur %2$s</string>
     <string name="widget_goal_reached">Objectif atteint !</string>
-    <string name="widget_progress_cd">Daily hydration: %1$s</string>
+    <string name="widget_progress_cd">Hydratation quotidienne : %1$s</string>
     <string name="widget_quick_add_cd">Ajouter %1$s</string>
     <string name="widget_daily_hydration">Hydratation quotidienne</string>
     <string name="widget_card_glass">Verre</string>
@@ -95,18 +95,18 @@
     <string name="language_progress_translated">Traduit</string>
     <string name="language_progress_approved">Approuvé</string>
     <string name="language_translators_header">Traducteurs</string>
-    <string name="language_translators_description">All-time words translated on Crowdin</string>
+    <string name="language_translators_description">Tous les mots traduits sur Crowdin</string>
     <string name="language_proofreaders_header">Relecteurs</string>
-    <string name="language_proofreaders_description">All-time words approved on Crowdin</string>
+    <string name="language_proofreaders_description">Tous les mots approuvés sur Crowdin</string>
     <string name="language_other_contributors_header">Autres contributeurs</string>
-    <string name="language_contributor_languages">%1$s. Languages: %2$s</string>
+    <string name="language_contributor_languages">%1$s. Langues : %2$s</string>
     <plurals name="language_translator_words">
-        <item quantity="one">%1$s, %2$s mots traduits</item>
-        <item quantity="other">%1$s, %2$s words translated</item>
+        <item quantity="one">%1$s, %2$s mot traduit</item>
+        <item quantity="other">%1$s, %2$s mots traduits</item>
     </plurals>
     <plurals name="language_proofreader_words">
-        <item quantity="one">%1$s, %2$s mots approuvés</item>
-        <item quantity="other">%1$s, %2$s words approved</item>
+        <item quantity="one">%1$s, %2$s mot approuvé</item>
+        <item quantity="other">%1$s, %2$s mots approuvés</item>
     </plurals>
     <!-- Time format options -->
     <string name="time_format_system">Système</string>
@@ -356,7 +356,7 @@
     <string name="notif_permission_desc">Nécessaire pour envoyer des rappels d\'hydratation</string>
     <string name="notif_exact_alarm_title">Autorisation exacte de l\'alarme</string>
     <string name="notif_exact_alarm_desc">Nécessaire pour un rappel précis</string>
-    <string name="notif_battery_optimisation_title">Battery optimisation</string>
+    <string name="notif_battery_optimisation_title">Optimisation de la batterie</string>
     <string name="notif_battery_optimisation_desc">Exempt HydroTracker so reminders aren\'t delayed or stopped</string>
     <string name="notif_troubleshooting_title">Vous ne recevez pas de rappels ?</string>
     <string name="notif_troubleshooting_desc">Some devices restrict apps aggressively, see device-specific fixes</string>
