@@ -168,6 +168,19 @@
       "approvedWords": 0
     },
     {
+      "id": 17777861,
+      "name": "Priscilia Gonthier (pgonthier)",
+      "username": "pgonthier",
+      "languages": [
+        {
+          "id": "fr",
+          "name": "French"
+        }
+      ],
+      "translatedWords": 85,
+      "approvedWords": 0
+    },
+    {
       "id": 17817915,
       "name": "Mehmet Akif Sağır (mehmetakifsagir2283)",
       "username": "mehmetakifsagir2283",
