@@ -1,3 +1,7 @@
+[1.8.2]
+Changed
+- Enabled R8 code and resource optimization for release builds
+
 [1.8.1]
 Changed
 - Update translations
@@ -13,8 +17,6 @@ Changed
 - Google Play updates and reviews are included only in the Google Play build
 - Hydration reminders are now opt-in for new users and only show as active when notification permission is granted
 - Updated translations
-
-[1.7]
 
 [1.7]
 Added

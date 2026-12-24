@@ -17,8 +17,8 @@ if (localPropertiesFile.exists()) {
 
 // Optional build-only overrides used by the local update-test APK generator. Release defaults
 // remain unchanged unless these properties are explicitly supplied on the Gradle command line.
-val configuredVersionCode = (findProperty("hydroVersionCode") as String?)?.toIntOrNull() ?: 39
-val configuredVersionName = findProperty("hydroVersionName") as String? ?: "1.8.1"
+val configuredVersionCode = (findProperty("hydroVersionCode") as String?)?.toIntOrNull() ?: 40
+val configuredVersionName = findProperty("hydroVersionName") as String? ?: "1.8.2"
 val configuredDebugApplicationIdSuffix = findProperty("hydroApplicationIdSuffix") as String? ?: ".debug"
 
 android {
@@ -61,16 +61,16 @@ android {
             isPseudoLocalesEnabled = true
         }
         release {
-            isMinifyEnabled = false
+            // AGP's current optimization DSL enables both code and resource optimization.
+            // Default Android keep rules are included automatically.
+            optimization {
+                enable = true
+            }
 
             dependenciesInfo {
                 includeInApk = false
             }
 
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
             ndk {

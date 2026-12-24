@@ -50,10 +50,10 @@ jobs:
       - name: Set up Gradle (caching + wrapper validation)
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Compile variant
+      - name: Assemble variant
         run: |
           chmod +x gradlew
-          ./gradlew "compile${{ matrix.variant }}${{ matrix.buildType }}Kotlin" --stacktrace
+          ./gradlew "assemble${{ matrix.variant }}${{ matrix.buildType }}" --stacktrace
 
       - name: Run unit tests
         if: matrix.buildType == 'Debug'

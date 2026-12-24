@@ -1,0 +1,1 @@
+Enabled R8 code and resource optimisation for release builds.
