@@ -37,11 +37,11 @@ interface WaterIntakeDao {
     @Query("SELECT COUNT(*) FROM water_intake_entries")
     suspend fun getEntryCount(): Int
 
-    @Query("SELECT * FROM water_intake_entries WHERE date >= date('now', '-30 days') AND is_hidden = 0 ORDER BY timestamp DESC")
-    fun getLast30DaysEntries(): Flow<List<WaterIntakeEntry>>
-
     @Query("SELECT * FROM water_intake_entries WHERE is_hidden = 0 ORDER BY timestamp DESC")
     fun getAllEntries(): Flow<List<WaterIntakeEntry>>
+
+    @Query("SELECT COUNT(DISTINCT date) FROM water_intake_entries WHERE is_hidden = 0")
+    fun getTrackedDaysCount(): Flow<Int>
 
     @Query("SELECT * FROM water_intake_entries WHERE is_hidden = 0 ORDER BY timestamp DESC")
     suspend fun getAllEntriesForExportSync(): List<WaterIntakeEntry>

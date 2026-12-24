@@ -105,7 +105,6 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.time.Duration.Companion.milliseconds
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
     userProfile: UserProfile,
@@ -1269,8 +1268,8 @@ private class PreviewWaterIntakeDao : WaterIntakeDao {
     override fun getTotalIntakeForDate(date: String): Flow<Double> = flowOf(1350.0)
     override suspend fun getEntryCountForDate(date: String): Int = previewEntries.size
     override suspend fun getEntryCount(): Int = previewEntries.size
-    override fun getLast30DaysEntries(): Flow<List<WaterIntakeEntry>> = flowOf(previewEntries)
     override fun getAllEntries(): Flow<List<WaterIntakeEntry>> = flowOf(previewEntries)
+    override fun getTrackedDaysCount(): Flow<Int> = flowOf(previewEntries.distinctBy { it.date }.size)
     override suspend fun updateEntry(entry: WaterIntakeEntry) {}
     override suspend fun updateEntries(entries: List<WaterIntakeEntry>) {}
     override suspend fun deleteEntry(entry: WaterIntakeEntry) {}

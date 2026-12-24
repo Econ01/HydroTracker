@@ -1,5 +1,6 @@
 package com.cemcakmak.hydrotracker.data.database.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Dispatchers
@@ -379,12 +380,13 @@ class WaterIntakeRepository(
         }
     }
 
-    fun getLast30DaysEntries(): Flow<List<WaterIntakeEntry>> {
-        return waterIntakeDao.getLast30DaysEntries()
-    }
-
     fun getAllEntries(): Flow<List<WaterIntakeEntry>> {
         return waterIntakeDao.getAllEntries()
+    }
+
+    /** Observes the number of distinct user days containing at least one visible entry. */
+    fun getTrackedDaysCount(): Flow<Int> {
+        return waterIntakeDao.getTrackedDaysCount()
     }
 
     /**
@@ -550,9 +552,10 @@ class WaterIntakeRepository(
 
                 dailySummaryDao.insertSummary(summary)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            // Handle error - in production you might want to log this
-            println("Error updating daily summary for $date: ${e.message}")
+            Log.e(TAG, "Error updating daily summary for $date", e)
         }
     }
 

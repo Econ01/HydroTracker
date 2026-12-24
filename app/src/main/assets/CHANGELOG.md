@@ -1,3 +1,8 @@
+[1.8.3]
+Fixed
+- Fixed Days Tracked in Profile counting only the last 30 days instead of the full tracking history
+- Improved coroutine cancellation handling during daily summary updates
+
 [1.8.2]
 Changed
 - Enabled R8 code and resource optimization for release builds
