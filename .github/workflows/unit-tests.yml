@@ -45,7 +45,7 @@ jobs:
         run: echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
       - name: Install compileSDK platform
-        run: sdkmanager "platforms;android-37.1"
+        run: sdkmanager "platforms;android-37.2"
 
       - name: Set up Gradle (caching + wrapper validation)
         uses: gradle/actions/setup-gradle@v5
@@ -95,7 +95,7 @@ jobs:
         run: echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
       - name: Install compileSDK platform
-        run: sdkmanager "platforms;android-37.1"
+        run: sdkmanager "platforms;android-37.2"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
