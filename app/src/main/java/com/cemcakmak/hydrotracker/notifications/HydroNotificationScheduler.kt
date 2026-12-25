@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import com.cemcakmak.hydrotracker.data.models.DateFormatPattern
 import com.cemcakmak.hydrotracker.data.models.ReminderIntervalMode
@@ -133,9 +134,13 @@ object HydroNotificationScheduler {
     }
 
     /**
-     * Calculate the next reminder time based on user's schedule and the supplied interval.
+     * Calculate the next reminder time based on the user's schedule and the supplied interval.
+     * Dynamic intervals only apply within the current waking period. When the next reminder moves
+     * to the next wake-up, use the saved full-day interval so overnight progress cannot delay the
+     * first reminder of the new day.
      */
-    private fun calculateNextReminderTime(
+    @VisibleForTesting
+    internal fun calculateNextReminderTime(
         userProfile: UserProfile,
         intervalMinutes: Int,
         fromTime: Calendar? = null
@@ -153,11 +158,11 @@ object HydroNotificationScheduler {
 
         Log.d(TAG, "Base time: $baseLocalTime, wake up: $wakeUpTime, sleep: $sleepTime, interval: ${intervalMinutes}min")
 
-        // If we're currently in sleep hours, schedule for next wake-up + interval
+        // If we're currently in sleep hours, schedule for next wake-up + full-day interval.
         if (isInSleepHours(baseLocalTime, wakeUpTime, sleepTime)) {
             Log.d(TAG, "Base time is in sleep hours, scheduling for next wake up")
             val nextWakeUp = getNextWakeUpTime(baseTime, wakeUpTime)
-            nextWakeUp.add(Calendar.MINUTE, intervalMinutes)
+            nextWakeUp.add(Calendar.MINUTE, userProfile.reminderInterval.coerceAtLeast(1))
             return nextWakeUp
         }
 
@@ -174,7 +179,7 @@ object HydroNotificationScheduler {
         if (isInSleepHours(nextReminderTime, wakeUpTime, sleepTime)) {
             Log.d(TAG, "Next reminder would be in sleep hours, scheduling for next wake up")
             val nextWakeUp = getNextWakeUpTime(nextReminder, wakeUpTime)
-            nextWakeUp.add(Calendar.MINUTE, intervalMinutes)
+            nextWakeUp.add(Calendar.MINUTE, userProfile.reminderInterval.coerceAtLeast(1))
             return nextWakeUp
         }
 
@@ -751,6 +756,7 @@ object HydroNotificationScheduler {
     /**
      * Resolve the reminder interval. In custom mode the user's interval is honoured.
      * In automatic mode the interval is computed from the remaining goal and remaining awake time.
+     * During sleep, use the saved full-day interval for the next morning's first reminder.
      */
     private suspend fun resolveReminderInterval(
         userProfile: UserProfile,
@@ -760,11 +766,20 @@ object HydroNotificationScheduler {
             return userProfile.customReminderInterval.coerceAtLeast(1)
         }
 
+        val now = Calendar.getInstance()
+        val wakeUpTime = parseTime(userProfile.wakeUpTime)
+        val sleepTime = parseTime(userProfile.sleepTime)
+        val currentTime = LocalTime.of(now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE))
+        if (wakeUpTime != null && sleepTime != null &&
+            isInSleepHours(currentTime, wakeUpTime, sleepTime)
+        ) {
+            return userProfile.reminderInterval.coerceAtLeast(1)
+        }
+
         val progress = waterIntakeRepository.getTodayProgress().first()
         val remainingAmount = (progress.dailyGoal - progress.currentIntake).coerceAtLeast(0.0)
-        val sleepTime = parseTime(userProfile.sleepTime)
         val remainingAwakeMinutes = if (sleepTime != null) {
-            calculateRemainingAwakeMinutes(Calendar.getInstance(), sleepTime).toDouble()
+            calculateRemainingAwakeMinutes(now, sleepTime).toDouble()
         } else {
             480.0 // 8 hours fallback
         }
