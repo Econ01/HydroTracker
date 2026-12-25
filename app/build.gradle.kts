@@ -153,6 +153,13 @@ ksp{
 }
 
 dependencies {
+    // Keep the main and Android test runtime classpaths aligned with Espresso 3.7.0.
+    constraints {
+        implementation(libs.androidx.concurrent.futures)
+        implementation(libs.androidx.concurrent.futures.ktx)
+        implementation(libs.errorprone.annotations)
+    }
+
     implementation(libs.androidx.compose.runtime.saveable)
     // Core Android dependencies
     implementation(libs.androidx.core.ktx)
