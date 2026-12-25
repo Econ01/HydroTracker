@@ -1029,8 +1029,8 @@ fun HydroTrackerApp(
                                             0.0, 0f, 0, 0.0, 0.0, null, null, false, 0.0
                                         )
                                     )
-                                    val last30DaysEntries by waterIntakeRepository.getLast30DaysEntries().collectAsState(
-                                        initial = emptyList()
+                                    val daysTracked by waterIntakeRepository.getTrackedDaysCount().collectAsState(
+                                        initial = 0
                                     )
 
                                     ProfileSettingsScreen(
@@ -1038,7 +1038,7 @@ fun HydroTrackerApp(
                                         themePreferences = themePreferences,
                                         userRepository = userRepository,
                                         todayEntryCount = todayStatistics.entryCount,
-                                        daysTracked = last30DaysEntries.groupBy { it.date }.size,
+                                        daysTracked = daysTracked,
                                         todayGoalProgress = todayStatistics.goalProgress,
                                         onNavigateToCrop = { uri ->
                                             wasPop = true
