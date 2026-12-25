@@ -18,6 +18,8 @@ import com.cemcakmak.hydrotracker.utils.DateTimeFormatters
 import com.cemcakmak.hydrotracker.utils.WaterCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -41,6 +43,11 @@ object HydroNotificationScheduler {
     private const val KEY_SUSPEND_UNTIL_MILLIS = "suspend_until_millis"
 
     private const val RESUME_NOTIFICATIONS_REQUEST_CODE = 2003
+
+    /** Number of consecutive reminders shown before future reminders are automatically suspended. */
+    const val AUTOMATIC_SUSPEND_IGNORED_COUNT = 2
+
+    private val suspensionState = MutableStateFlow(false)
 
     private fun getPreferences(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -245,6 +252,11 @@ object HydroNotificationScheduler {
      * Guards against scheduling alarms in the past, which would fire immediately.
      */
     private fun scheduleNotification(context: Context, triggerTime: Calendar) {
+        if (isCurrentlySuspended(context)) {
+            Log.d(TAG, "Reminders are suspended, not scheduling another hydration alarm")
+            return
+        }
+
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val now = System.currentTimeMillis()
 
@@ -316,8 +328,19 @@ object HydroNotificationScheduler {
      * Return true if hydration reminders are currently suspended until the next user day.
      */
     fun isCurrentlySuspended(context: Context): Boolean {
-        val suspendUntil = getSuspendUntilMillis(context) ?: return false
-        return System.currentTimeMillis() < suspendUntil
+        val suspendUntil = getSuspendUntilMillis(context)
+        val isSuspended = suspendUntil != null && System.currentTimeMillis() < suspendUntil
+        suspensionState.value = isSuspended
+        return isSuspended
+    }
+
+    /**
+     * Observe the current suspension state. The stored preference is read when the flow is requested,
+     * and subsequent receiver or settings changes update the same in-process state flow.
+     */
+    fun getSuspensionState(context: Context): StateFlow<Boolean> {
+        isCurrentlySuspended(context)
+        return suspensionState
     }
 
     /**
@@ -337,13 +360,16 @@ object HydroNotificationScheduler {
 
     /**
      * Increment the count of consecutive ignored reminders.
+     *
+     * @return The updated ignored-reminder count.
      */
-    fun incrementConsecutiveIgnoredCount(context: Context) {
-        val current = getConsecutiveIgnoredCount(context)
+    fun incrementConsecutiveIgnoredCount(context: Context): Int {
+        val updatedCount = getConsecutiveIgnoredCount(context) + 1
         getPreferences(context).edit {
-            putInt(KEY_CONSECUTIVE_IGNORED_COUNT, current + 1)
+            putInt(KEY_CONSECUTIVE_IGNORED_COUNT, updatedCount)
         }
-        Log.d(TAG, "Incremented consecutive ignored count to ${current + 1}")
+        Log.d(TAG, "Incremented consecutive ignored count to $updatedCount")
+        return updatedCount
     }
 
     /**
@@ -355,16 +381,21 @@ object HydroNotificationScheduler {
             remove(KEY_CONSECUTIVE_IGNORED_COUNT)
             remove(KEY_SUSPEND_UNTIL_MILLIS)
         }
+        suspensionState.value = false
         cancelResumeAlarm(context)
         Log.d(TAG, "Reset notification engagement state")
     }
 
     /**
      * Suspend hydration reminders until the start of the next user day.
+     *
+     * Automatic suspension keeps the final reminder visible so its quick-add action can resume
+     * reminders. Manual suspension dismisses the visible reminder by default.
      */
     fun suspendRemindersUntilNextDay(
         context: Context,
-        userProfile: UserProfile
+        userProfile: UserProfile,
+        cancelVisibleNotification: Boolean = true
     ) {
         val dayEndTime = userProfile.sleepTime
         val dayEndMode = userProfile.dayEndMode
@@ -375,9 +406,10 @@ object HydroNotificationScheduler {
             putLong(KEY_SUSPEND_UNTIL_MILLIS, resumeTime)
             remove(KEY_CONSECUTIVE_IGNORED_COUNT)
         }
+        suspensionState.value = true
 
-        // Cancel any currently visible reminder and the next scheduled alarm.
-        stopNotifications(context)
+        // Cancel the next scheduled alarm; automatic suspension preserves the final visible reminder.
+        stopNotifications(context, cancelVisibleNotification)
 
         // Schedule a one-shot alarm to resume reminders at the next user-day boundary.
         scheduleResumeAlarmAt(context, resumeTime)
@@ -462,9 +494,11 @@ object HydroNotificationScheduler {
     }
 
     /**
-     * Stop all scheduled notifications
+     * Stop all scheduled hydration reminders.
+     *
+     * @param cancelVisibleNotification Whether to dismiss the currently visible reminder as well.
      */
-    fun stopNotifications(context: Context) {
+    fun stopNotifications(context: Context, cancelVisibleNotification: Boolean = true) {
         Log.d(TAG, "Stopping all notifications")
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -483,10 +517,12 @@ object HydroNotificationScheduler {
         // Clear stored schedule time
         clearScheduledTime(context)
 
-        // Also cancel the visible reminder notification
-        val notificationService = HydroNotificationService(context)
-        notificationService.cancelReminderNotification()
-        Log.d(TAG, "Cancelled visible reminder notification")
+        // Automatic suspension leaves the final reminder available for quick-add and manual dismissal.
+        if (cancelVisibleNotification) {
+            val notificationService = HydroNotificationService(context)
+            notificationService.cancelReminderNotification()
+            Log.d(TAG, "Cancelled visible reminder notification")
+        }
 
         Log.d(TAG, "All notifications stopped")
     }
@@ -691,6 +727,11 @@ object HydroNotificationScheduler {
 
         if (!userProfile.notificationsEnabled) {
             Log.d(TAG, "Notifications disabled by user, not scheduling")
+            return
+        }
+
+        if (isCurrentlySuspended(context)) {
+            Log.d(TAG, "Reminders are suspended, not scheduling from a triggered reminder")
             return
         }
 

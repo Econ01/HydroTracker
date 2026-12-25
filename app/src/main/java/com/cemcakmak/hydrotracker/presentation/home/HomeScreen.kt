@@ -149,6 +149,9 @@ fun HomeScreen(
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val resources = LocalResources.current
+    val isSuspended by remember {
+        HydroNotificationScheduler.getSuspensionState(context)
+    }.collectAsState()
 
     // Coroutine scope for database operations
     val coroutineScope = rememberCoroutineScope()
@@ -543,7 +546,7 @@ fun HomeScreen(
                 }
 
                 // Suspended reminder indicator
-                if (HydroNotificationScheduler.isCurrentlySuspended(context)) {
+                if (isSuspended) {
                     SuspendedReminderIndicator(modifier = Modifier.padding(top = 8.dp))
                 }
             }

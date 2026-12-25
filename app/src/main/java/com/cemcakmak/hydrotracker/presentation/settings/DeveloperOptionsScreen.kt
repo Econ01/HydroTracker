@@ -105,6 +105,7 @@ import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.utils.DateTimeFormatters
 import com.cemcakmak.hydrotracker.utils.SmartHaptics
 import com.cemcakmak.hydrotracker.utils.VolumeUnitConverter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -183,13 +184,18 @@ fun DeveloperOptionsScreen(
         if (busy != null) return
         busy = key
         scope.launch {
-            val message = try {
-                block()
-            } catch (e: Exception) {
-                "Error: ${e.message}"
+            try {
+                val message = try {
+                    block()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (e: Exception) {
+                    "Error: ${e.message}"
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } finally {
+                busy = null
             }
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            busy = null
         }
     }
 
@@ -550,6 +556,8 @@ fun DeveloperOptionsScreen(
                                     val profile = userProfile ?: fallbackProfile()
                                     val progress = try {
                                         waterIntakeRepository?.getTodayProgress()?.first() ?: fallbackProgress(profile)
+                                    } catch (cancellation: CancellationException) {
+                                        throw cancellation
                                     } catch (_: Exception) {
                                         fallbackProgress(profile)
                                     }
@@ -557,10 +565,15 @@ fun DeveloperOptionsScreen(
                                         waterIntakeRepository?.getQuickAddPresets()
                                             ?.let { listOfNotNull(it.primary, it.secondary) }
                                             ?: emptyList()
+                                    } catch (cancellation: CancellationException) {
+                                        throw cancellation
                                     } catch (_: Exception) {
                                         emptyList()
                                     }
-                                    val showPauseAction = HydroNotificationScheduler.getConsecutiveIgnoredCount(context) >= 2
+                                    val nextIgnoredCount =
+                                        HydroNotificationScheduler.getConsecutiveIgnoredCount(context) + 1
+                                    val showPauseAction = nextIgnoredCount >=
+                                        HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT
                                     HydroNotificationService(context).showTestNotification(profile, progress, quickAddPresets, showPauseAction)
                                     "Test notification sent"
                                 }
@@ -675,14 +688,14 @@ fun DeveloperOptionsScreen(
                             add(
                                 DevAction(
                                     title = "Simulate Ignored Reminders",
-                                    description = "Set ignored count to 2 so the next notification shows the pause action",
+                                    description = "Set ignored count to 1 so the next notification is final and pauses future reminders",
                                     icon = ImageVector.vectorResource(R.drawable.notification_add_filled)
                                 ) {
                                     runWithToast("Simulate Ignored Reminders") {
-                                        repeat(2) {
+                                        repeat(HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT - 1) {
                                             HydroNotificationScheduler.incrementConsecutiveIgnoredCount(context)
                                         }
-                                        "Ignored count set to 2"
+                                        "Ignored count set to ${HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT - 1}"
                                     }
                                 }
                             )
