@@ -275,8 +275,8 @@
     <string name="settings_developer_desc">开发工具与测试</string>
     <string name="screen_data_management_title">数据管理</string>
     <string name="settings_data_management_desc">导出、导入与个人数据删除</string>
-    <string name="settings_detail_placeholder_title">选择一项设置</string>
-    <string name="settings_detail_placeholder_description">从列表中选择一个类别以查看其选项。</string>
+    <string name="settings_detail_placeholder_title">Select a setting</string>
+    <string name="settings_detail_placeholder_description">Choose a category from the list to view its options.</string>
     <!-- ============================================================================
          Settings — Appearance
          ============================================================================ -->
@@ -803,8 +803,8 @@
     <string name="home_label_latest_intake">最新</string>
     <string name="home_reminders_paused_hint">提醒已暂停至明天</string>
     <string name="home_section_recent_entries">近期条目</string>
-    <string name="home_recent_entries_empty_title">暂无记录</string>
-    <string name="home_recent_entries_empty_description">您今天的饮品将显示在这里。</string>
+    <string name="home_recent_entries_empty_title">No entries yet</string>
+    <string name="home_recent_entries_empty_description">Your drinks today will appear here.</string>
     <!-- Dialogue titles -->
     <string name="home_dialog_add_custom_amount">添加自定义容量</string>
     <string name="home_dialog_edit_entry_title">编辑饮水条目</string>
@@ -898,9 +898,9 @@
     <string name="history_empty_year">最近一年没有可用数据</string>
     <string name="history_empty_generic">没有可用数据</string>
     <string name="history_select_day_hint">点击表格上的特定日期来查看条目</string>
-    <string name="history_yearly_day_details_hint">日详细信息可在周视图和月视图中查看。</string>
-    <string name="history_no_entries_for_day_title">这一天没有记录</string>
-    <string name="history_no_entries_for_day_description">使用添加按钮记录这一天的饮品。</string>
+    <string name="history_yearly_day_details_hint">Day details are available in Weekly and Monthly views.</string>
+    <string name="history_no_entries_for_day_title">No entries for this day</string>
+    <string name="history_no_entries_for_day_description">Use the add button to record a drink for this day.</string>
     <!-- ============================================================================
          Statistics
          All-time insights shown on the dedicated Statistics tab.
