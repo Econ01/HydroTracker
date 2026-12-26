@@ -284,8 +284,8 @@
     <string name="settings_developer_desc">Инструменты отладки и тестирования</string>
     <string name="screen_data_management_title">Управление данными</string>
     <string name="settings_data_management_desc">Экспорт, импорт и удаление данных</string>
-    <string name="settings_detail_placeholder_title">Выберите настройку</string>
-    <string name="settings_detail_placeholder_description">Выберите категорию в списке, чтобы увидеть её параметры.</string>
+    <string name="settings_detail_placeholder_title">Select a setting</string>
+    <string name="settings_detail_placeholder_description">Choose a category from the list to view its options.</string>
     <!-- ============================================================================
          Settings — Appearance
          ============================================================================ -->
@@ -824,8 +824,8 @@
     <string name="home_label_latest_intake">Последний приём</string>
     <string name="home_reminders_paused_hint">Напоминания приостановлены до завтра</string>
     <string name="home_section_recent_entries">Последние записи</string>
-    <string name="home_recent_entries_empty_title">Пока нет записей</string>
-    <string name="home_recent_entries_empty_description">Ваши напитки за сегодня появятся здесь.</string>
+    <string name="home_recent_entries_empty_title">No entries yet</string>
+    <string name="home_recent_entries_empty_description">Your drinks today will appear here.</string>
     <!-- Dialogue titles -->
     <string name="home_dialog_add_custom_amount">Указать свой объём</string>
     <string name="home_dialog_edit_entry_title">Изменить запись о воде</string>
@@ -919,9 +919,9 @@
     <string name="history_empty_year">Нет данных за этот год</string>
     <string name="history_empty_generic">Нет данных</string>
     <string name="history_select_day_hint">Нажмите день на графике, чтобы увидеть записи</string>
-    <string name="history_yearly_day_details_hint">Детали дня доступны в режимах недели и месяца.</string>
-    <string name="history_no_entries_for_day_title">Нет записей за этот день</string>
-    <string name="history_no_entries_for_day_description">Нажмите кнопку добавления, чтобы записать напиток за этот день.</string>
+    <string name="history_yearly_day_details_hint">Day details are available in Weekly and Monthly views.</string>
+    <string name="history_no_entries_for_day_title">No entries for this day</string>
+    <string name="history_no_entries_for_day_description">Use the add button to record a drink for this day.</string>
     <!-- ============================================================================
          Statistics
          All-time insights shown on the dedicated Statistics tab.
