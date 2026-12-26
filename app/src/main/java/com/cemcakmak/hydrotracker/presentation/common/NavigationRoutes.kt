@@ -30,6 +30,7 @@ sealed interface NavigationRoutes : NavKey {
     @Serializable data object SettingsDeveloperHaptics : NavigationRoutes
     @Serializable data object SettingsDeveloperHapticsLab : NavigationRoutes
     @Serializable data object SettingsDeveloperMotion : NavigationRoutes
+    @Serializable data object SettingsDeveloperRippleLab : NavigationRoutes
     @Serializable data object SettingsProfile : NavigationRoutes
     @Serializable data object SettingsDataManagement : NavigationRoutes
 

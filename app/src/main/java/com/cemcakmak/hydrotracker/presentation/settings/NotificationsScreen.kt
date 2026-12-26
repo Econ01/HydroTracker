@@ -139,6 +139,7 @@ import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.ui.theme.extendedColorScheme
 import com.cemcakmak.hydrotracker.utils.DateTimeFormatters
 import com.cemcakmak.hydrotracker.utils.WaterCalculator
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -250,11 +251,12 @@ fun NotificationsScreen(
     }
 
     var isSuspended by remember { mutableStateOf(false) }
-    var suspendRefreshTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(suspendRefreshTrigger) {
+    LaunchedEffect(isPreview) {
         if (!isPreview) {
-            isSuspended = HydroNotificationScheduler.isCurrentlySuspended(context)
+            HydroNotificationScheduler.getSuspensionState(context).collectLatest { suspended ->
+                isSuspended = suspended
+            }
         }
     }
 
@@ -499,7 +501,7 @@ fun NotificationsScreen(
                         onSleepClick = { showSleepPicker = true }
                     )
 
-                    val nextTime = remember(userProfile, isRemindersEnabled, themePreferences) {
+                    val nextTime = remember(userProfile, isRemindersEnabled, isSuspended, themePreferences) {
                         when {
                             !isRemindersEnabled -> null
                             isPreview -> "Preview mode"
@@ -523,7 +525,6 @@ fun NotificationsScreen(
                                 } else {
                                     HydroNotificationScheduler.suspendRemindersUntilNextDay(context, userProfile)
                                 }
-                                suspendRefreshTrigger++
                             }
                         },
                         onConfigureClick = {

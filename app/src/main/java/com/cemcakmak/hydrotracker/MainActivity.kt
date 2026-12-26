@@ -5,6 +5,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -65,6 +66,10 @@ import com.cemcakmak.hydrotracker.data.database.repository.WaterIntakeRepository
 import com.cemcakmak.hydrotracker.data.database.repository.ContainerPresetRepository
 import com.cemcakmak.hydrotracker.data.database.repository.CustomBeverageRepository
 import com.cemcakmak.hydrotracker.presentation.common.*
+import com.cemcakmak.hydrotracker.presentation.common.ripple.LiquidRippleHost
+import com.cemcakmak.hydrotracker.presentation.common.ripple.isLiquidRippleSupported
+import com.cemcakmak.hydrotracker.presentation.common.ripple.rememberIsPowerSaveMode
+import com.cemcakmak.hydrotracker.presentation.common.ripple.rememberLiquidRippleController
 import com.cemcakmak.hydrotracker.presentation.home.HomeScreen
 import com.cemcakmak.hydrotracker.presentation.history.HistoryScreen
 import com.cemcakmak.hydrotracker.presentation.history.HistoryViewModel
@@ -92,6 +97,7 @@ import com.cemcakmak.hydrotracker.presentation.settings.DeveloperOptionsScreen
 import com.cemcakmak.hydrotracker.presentation.settings.HapticsLabScreen
 import com.cemcakmak.hydrotracker.presentation.settings.HapticsTestScreen
 import com.cemcakmak.hydrotracker.presentation.settings.AnimationMotionLabScreen
+import com.cemcakmak.hydrotracker.presentation.settings.LiquidRippleLabScreen
 import com.cemcakmak.hydrotracker.presentation.settings.LicensesScreen
 import com.cemcakmak.hydrotracker.presentation.settings.SupportDevelopmentScreen
 import com.cemcakmak.hydrotracker.presentation.settings.WidgetQuickAddScreen
@@ -438,6 +444,14 @@ fun HydroTrackerApp(
         LocalHapticFeedback provides proxyHaptics
     ) {
         HydroTrackerTheme(themePreferences = themePreferences) {
+            val liquidRippleController = rememberLiquidRippleController()
+            val isPowerSaveMode = rememberIsPowerSaveMode()
+            LiquidRippleHost(
+                controller = liquidRippleController,
+                enabled = themePreferences.liquidRippleEnabled,
+                modifier = Modifier.fillMaxSize(),
+                isPowerSaveMode = isPowerSaveMode
+            ) {
         if (isLoading) {
             LoadingScreen()
         } else {
@@ -658,6 +672,19 @@ fun HydroTrackerApp(
                                         activeUpdate?.versionName
                                     } else {
                                         null
+                                    },
+                                    onGoalAchieved = { request ->
+                                        val animationsEnabled = Settings.Global.getFloat(
+                                            context.contentResolver,
+                                            Settings.Global.ANIMATOR_DURATION_SCALE,
+                                            1f
+                                        ) > 0f
+                                        val playFullMotion = themePreferences.liquidRippleEnabled &&
+                                            isLiquidRippleSupported() && !isPowerSaveMode && animationsEnabled
+                                        if (playFullMotion) {
+                                            liquidRippleController.play(origin = request.origin)
+                                        }
+                                        playFullMotion
                                     }
                                 )
                             } ?: LoadingScreen()
@@ -740,6 +767,8 @@ fun HydroTrackerApp(
                                 onEdgeEffectChange = themeViewModel::setEdgeEffect,
                                 onUseBeverageColorsChange = themeViewModel::setUseBeverageColors,
                                 onNumberAnimationStyleChange = themeViewModel::setNumberAnimationStyle,
+                                isLiquidRippleSupported = isLiquidRippleSupported(),
+                                onLiquidRippleEnabledChange = themeViewModel::setLiquidRippleEnabled,
                                 onNavigateToWidget = {
                                     appearanceWasPop = true
                                     backStack.add(NavigationRoutes.SettingsWidget)
@@ -975,6 +1004,10 @@ fun HydroTrackerApp(
                                     developerOptionsWasPop = true
                                     backStack.add(NavigationRoutes.SettingsDeveloperMotion)
                                 },
+                                onNavigateToLiquidRippleLab = {
+                                    developerOptionsWasPop = true
+                                    backStack.add(NavigationRoutes.SettingsDeveloperRippleLab)
+                                },
                                 onNavigateToUpdateTesting = {
                                     developerOptionsWasPop = true
                                     backStack.add(NavigationRoutes.SettingsDeveloperUpdates)
@@ -1002,6 +1035,12 @@ fun HydroTrackerApp(
                         }
                         entry<NavigationRoutes.SettingsDeveloperMotion> {
                             AnimationMotionLabScreen(
+                                themePreferences = themePreferences,
+                                onNavigateBack = popBackStack
+                            )
+                        }
+                        entry<NavigationRoutes.SettingsDeveloperRippleLab> {
+                            LiquidRippleLabScreen(
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
@@ -1144,6 +1183,7 @@ fun HydroTrackerApp(
                         useBeverageColors = themePreferences.useBeverageColors
                     )
                 }
+            }
             }
             }
         }

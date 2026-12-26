@@ -301,6 +301,9 @@
     <string name="appearance_haptics_desc">Düğmelere dokunulduğunda ve işlemler gerçekleştirildiğinde titreşim ver</string>
     <string name="appearance_number_animation_title">Dönen Sayı Animasyonu</string>
     <string name="appearance_number_animation_desc">Daha hafif bir yukarı doğru sayma animasyonu için kapatın</string>
+    <string name="appearance_liquid_ripple_title">Sıvı Dalgalanma Efekti</string>
+    <string name="appearance_liquid_ripple_desc">Desteklenen cihazlarda tam ekran sıvı dalgaları</string>
+    <string name="appearance_liquid_ripple_unsupported">Android 13 veya daha yeni bir sürüm gerektirir</string>
     <string name="appearance_edge_effect_title">Kenar Etkisi</string>
     <string name="appearance_beverage_colors_title">İçecek Renkleri</string>
     <string name="appearance_beverage_colors_desc">Ana ekran kartlarını ve girdileri, her bir içeceğin rengiyle renklendirin</string>

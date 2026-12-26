@@ -78,10 +78,11 @@ class HydroNotificationReceiver : BroadcastReceiver() {
             }
 
             Log.d(TAG, "Showing hydration reminder notification")
-            // Show the notification with the user's primary and secondary quick-add actions.
-            // If the user has ignored two consecutive reminders, offer a manual pause action.
-            val ignoredCount = HydroNotificationScheduler.getConsecutiveIgnoredCount(context)
-            val showPauseAction = ignoredCount >= 2
+            // Count this reminder as ignored until the user logs water. The second consecutive
+            // reminder is the final one and includes a manual pause action.
+            val ignoredCount = HydroNotificationScheduler.incrementConsecutiveIgnoredCount(context)
+            val showPauseAction = ignoredCount >=
+                HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT
             val quickAddPresets = waterIntakeRepository.getQuickAddPresets()
             val presetsForNotification = listOfNotNull(
                 quickAddPresets.primary,
@@ -102,8 +103,15 @@ class HydroNotificationReceiver : BroadcastReceiver() {
                 showPauseAction
             )
 
-            // Count this reminder as ignored until the user logs water.
-            HydroNotificationScheduler.incrementConsecutiveIgnoredCount(context)
+            if (ignoredCount >= HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT) {
+                Log.d(TAG, "Automatic reminder limit reached, suspending future reminders")
+                HydroNotificationScheduler.suspendRemindersUntilNextDay(
+                    context = context,
+                    userProfile = userProfile,
+                    cancelVisibleNotification = false
+                )
+                return
+            }
 
             // Schedule the next reminder using the new method that ensures continuous operation
             Log.d(TAG, "Scheduling next reminder from triggered time")

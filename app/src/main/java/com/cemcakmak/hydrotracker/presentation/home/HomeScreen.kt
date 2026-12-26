@@ -19,7 +19,11 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -68,6 +72,9 @@ import android.widget.Toast
 import com.cemcakmak.hydrotracker.presentation.common.sheets.AddContainerPresetBottomSheet
 import com.cemcakmak.hydrotracker.presentation.common.sheets.EditContainerPresetBottomSheet
 import com.cemcakmak.hydrotracker.presentation.common.BeverageOption
+import com.cemcakmak.hydrotracker.presentation.common.celebration.GoalCelebrationContent
+import com.cemcakmak.hydrotracker.presentation.common.celebration.GoalCelebrationRequest
+import com.cemcakmak.hydrotracker.presentation.common.celebration.shouldCelebrateGoal
 import com.cemcakmak.hydrotracker.presentation.common.toOption
 import com.cemcakmak.hydrotracker.presentation.common.DailyEntriesSection
 import com.cemcakmak.hydrotracker.presentation.common.dialogs.CustomWaterDialog
@@ -85,6 +92,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.IntSize
 import com.cemcakmak.hydrotracker.data.models.EdgeEffect
 import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropBlurState
 import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropBlurStyle
@@ -116,7 +124,8 @@ fun HomeScreen(
     showCustomDialog: Boolean = false,
     onCustomDialogChange: (Boolean) -> Unit = {},
     onCheckForUpdates: (suspend () -> Unit)? = null,
-    activeUpdateVersion: String? = null
+    activeUpdateVersion: String? = null,
+    onGoalAchieved: (GoalCelebrationRequest) -> Boolean = { true }
 ) {
     // Check for new user day when HomeScreen is displayed
     LaunchedEffect(Unit) {
@@ -124,10 +133,40 @@ fun HomeScreen(
     }
 
     val scrollState = rememberScrollState()
+    val context = LocalContext.current
 
     // Collect real-time water intake data from database. The initial value is null so the
     // progress amount is never rendered as 0 while the first emission is still pending.
     val todayProgress by waterIntakeRepository.getTodayProgress().collectAsState(initial = null)
+
+    var dailyProgressOrigin by remember { mutableStateOf(Offset.Unspecified) }
+    var previousGoalAchieved by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var activeGoalCelebration by remember { mutableStateOf<GoalCelebrationRequest?>(null) }
+    var activeGoalCelebrationUsesFullMotion by remember { mutableStateOf(true) }
+    var nextGoalCelebrationEventId by remember { mutableIntStateOf(0) }
+    val isGoalAchieved = todayProgress?.isGoalAchieved
+    LaunchedEffect(isGoalAchieved) {
+        val wasGoalAchieved = previousGoalAchieved
+        val progress = todayProgress
+        if (isGoalAchieved == null) return@LaunchedEffect
+
+        if (progress != null && shouldCelebrateGoal(
+                previousAchieved = wasGoalAchieved,
+                currentAchieved = isGoalAchieved
+            )
+        ) {
+            nextGoalCelebrationEventId += 1
+            val request = GoalCelebrationRequest(
+                eventId = nextGoalCelebrationEventId,
+                origin = dailyProgressOrigin,
+                amountLabel = "${VolumeUnitConverter.format(context, progress.currentIntake, userProfile.volumeUnit)} / " +
+                    VolumeUnitConverter.format(context, progress.dailyGoal, userProfile.volumeUnit)
+            )
+            activeGoalCelebration = request
+            activeGoalCelebrationUsesFullMotion = onGoalAchieved(request)
+        }
+        previousGoalAchieved = isGoalAchieved
+    }
 
     val todayEntries by waterIntakeRepository.getTodayEntries().collectAsState(initial = emptyList())
 
@@ -147,8 +186,10 @@ fun HomeScreen(
 
     // Vibration and haptics
     val haptics = LocalHapticFeedback.current
-    val context = LocalContext.current
     val resources = LocalResources.current
+    val isSuspended by remember {
+        HydroNotificationScheduler.getSuspensionState(context)
+    }.collectAsState()
 
     // Coroutine scope for database operations
     val coroutineScope = rememberCoroutineScope()
@@ -400,6 +441,9 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onGloballyPositioned { coordinates ->
+                        dailyProgressOrigin = coordinates.boundsInRoot().center
+                    }
                     .padding(top = 24.dp)
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -427,96 +471,129 @@ fun HomeScreen(
                     )
                 }
 
-                // Progress amount display
-                val progress = todayProgress
-                if (progress != null) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        AnimatedNumber(
-                            targetValue = progress.currentIntake,
-                            formatValue = { value ->
-                                VolumeUnitConverter.format(context, value.toDouble(), userProfile.volumeUnit)
-                            },
-                            style = MaterialTheme.typography.headlineMedium,
-                            animateEntry = false,
-                            hapticsEnabled = true
-                        )
-                        Text(
-                            text = " / ${VolumeUnitConverter.format(context, progress.dailyGoal, userProfile.volumeUnit)}",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                } else {
-                    CircularWavyProgressIndicator(
-                        modifier = Modifier.size(32.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primaryContainer,
-                        stroke = WavyProgressIndicatorDefaults.circularIndicatorStroke,
-                        gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize
-                    )
-                }
+                val fadeSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+                val scaleSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+                val sizeSpec = MaterialTheme.motionScheme.slowSpatialSpec<IntSize>()
 
-                // Wavy Progress Indicator
-                LinearWavyProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth(0.5f)
-                        .scale(scaleX = 2f, scaleY = 2f)
-                        .padding(vertical = 16.dp),
-                    progress = { animatedProgress },
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primaryContainer,
-                    stroke = WavyProgressIndicatorDefaults.linearIndicatorStroke,
-                    trackStroke = WavyProgressIndicatorDefaults.linearTrackStroke,
-                    gapSize = WavyProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
-                    amplitude = WavyProgressIndicatorDefaults.indicatorAmplitude,
-                    wavelength = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength,
-                    waveSpeed = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength
-                )
-
-                // Motivational message
-                Text(
-                    text = getMotivationalMessage(
-                        todayProgress?.progress ?: 0f,
-                        userProfile,
-                        todayProgress?.isGoalAchieved ?: false
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                // Additional stats row
-                if (todayStatistics.entryCount > 0) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AnimatedStatItem(
-                            label = stringResource(R.string.home_label_entries),
-                            targetValue = todayStatistics.entryCount.toDouble(),
-                            formatValue = { it.toInt().toString() }
-                        )
-                        todayStatistics.firstIntakeTime?.let { timestamp ->
-                            val firstIntakeTime = Instant.ofEpochMilli(timestamp)
-                                .atZone(ZoneId.systemDefault())
-                                .toLocalTime()
-                            AnimatedStatItem(
-                                label = stringResource(R.string.home_label_first_intake),
-                                targetValue = (firstIntakeTime.hour * 60 + firstIntakeTime.minute).toDouble(),
-                                formatValue = { minutes ->
-                                    DateTimeFormatters.formatTime(
-                                        context,
-                                        LocalTime.of(
-                                            (minutes.toInt() / 60).coerceIn(0, 23),
-                                            (minutes.toInt() % 60).coerceIn(0, 59)
-                                        ),
-                                        themePreferences.timeFormat
-                                    )
+                AnimatedContent(
+                    targetState = activeGoalCelebration,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                    transitionSpec = {
+                        (fadeIn(fadeSpec) + scaleIn(scaleSpec, initialScale = 0.96f)) togetherWith
+                            (fadeOut(fadeSpec) + scaleOut(scaleSpec, targetScale = 0.98f)) using
+                            SizeTransform(clip = false) { _, _ ->
+                                sizeSpec
+                            }
+                    },
+                    label = "dailyGoalCelebration"
+                ) { celebration ->
+                    if (celebration != null) {
+                        GoalCelebrationContent(
+                            request = celebration,
+                            fullMotion = activeGoalCelebrationUsesFullMotion,
+                            onFinished = {
+                                if (activeGoalCelebration == celebration) {
+                                    activeGoalCelebration = null
                                 }
+                            }
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                        // Progress amount display
+                        val progress = todayProgress
+                        if (progress != null) {
+                            Row(
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                AnimatedNumber(
+                                    targetValue = progress.currentIntake,
+                                    formatValue = { value ->
+                                        VolumeUnitConverter.format(context, value.toDouble(), userProfile.volumeUnit)
+                                    },
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    animateEntry = false,
+                                    hapticsEnabled = true
+                                )
+                                Text(
+                                    text = " / ${VolumeUnitConverter.format(context, progress.dailyGoal, userProfile.volumeUnit)}",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        } else {
+                            CircularWavyProgressIndicator(
+                                modifier = Modifier.size(32.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.primaryContainer,
+                                stroke = WavyProgressIndicatorDefaults.circularIndicatorStroke,
+                                gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize
                             )
+                        }
+
+                        // Wavy Progress Indicator
+                        LinearWavyProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth(0.5f)
+                                .scale(scaleX = 2f, scaleY = 2f)
+                                .padding(vertical = 16.dp),
+                            progress = { animatedProgress },
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primaryContainer,
+                            stroke = WavyProgressIndicatorDefaults.linearIndicatorStroke,
+                            trackStroke = WavyProgressIndicatorDefaults.linearTrackStroke,
+                            gapSize = WavyProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
+                            amplitude = WavyProgressIndicatorDefaults.indicatorAmplitude,
+                            wavelength = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength,
+                            waveSpeed = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength
+                        )
+
+                        // Motivational message
+                        Text(
+                            text = getMotivationalMessage(
+                                todayProgress?.progress ?: 0f,
+                                userProfile,
+                                todayProgress?.isGoalAchieved ?: false
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        // Additional stats row
+                        if (todayStatistics.entryCount > 0) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AnimatedStatItem(
+                                    label = stringResource(R.string.home_label_entries),
+                                    targetValue = todayStatistics.entryCount.toDouble(),
+                                    formatValue = { it.toInt().toString() }
+                                )
+                                todayStatistics.firstIntakeTime?.let { timestamp ->
+                                    val firstIntakeTime = Instant.ofEpochMilli(timestamp)
+                                        .atZone(ZoneId.systemDefault())
+                                        .toLocalTime()
+                                    AnimatedStatItem(
+                                        label = stringResource(R.string.home_label_first_intake),
+                                        targetValue = (firstIntakeTime.hour * 60 + firstIntakeTime.minute).toDouble(),
+                                        formatValue = { minutes ->
+                                            DateTimeFormatters.formatTime(
+                                                context,
+                                                LocalTime.of(
+                                                    (minutes.toInt() / 60).coerceIn(0, 23),
+                                                    (minutes.toInt() % 60).coerceIn(0, 59)
+                                                ),
+                                                themePreferences.timeFormat
+                                            )
+                                        }
+                                    )
                         }
                         if (todayStatistics.entryCount > 1) {
                             todayStatistics.lastIntakeTime?.let { timestamp ->
@@ -542,9 +619,12 @@ fun HomeScreen(
                     }
                 }
 
-                // Suspended reminder indicator
-                if (HydroNotificationScheduler.isCurrentlySuspended(context)) {
-                    SuspendedReminderIndicator(modifier = Modifier.padding(top = 8.dp))
+                        // Suspended reminder indicator
+                        if (isSuspended) {
+                            SuspendedReminderIndicator(modifier = Modifier.padding(top = 8.dp))
+                        }
+                        }
+                    }
                 }
             }
 

@@ -9,13 +9,16 @@ import com.cemcakmak.hydrotracker.data.database.DatabaseInitializer
 import com.cemcakmak.hydrotracker.data.models.BeverageType
 import com.cemcakmak.hydrotracker.data.models.ContainerPreset
 import com.cemcakmak.hydrotracker.data.repository.UserRepository
+import com.cemcakmak.hydrotracker.notifications.HydroNotificationScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
  * Handles quick-add taps from either home-screen widget: writes the intake entry to the database.
  * [com.cemcakmak.hydrotracker.data.database.repository.WaterIntakeRepository.addWaterIntake]
  * refreshes every widget (and Health Connect) after the write, so no explicit widget
- * update is needed here.
+ * update is needed here. Successful writes also reset notification engagement and resume
+ * reminders when necessary.
  *
  * Cards carry the beverage they represent ([KEY_BEVERAGE]) — a [BeverageType] enum name for
  * standard beverages or the custom beverage's name — so taps log the same beverage the
@@ -35,12 +38,25 @@ class QuickAddAction : ActionCallback {
         try {
             val userRepository = UserRepository(context)
             val waterRepository = DatabaseInitializer.getWaterIntakeRepository(context, userRepository)
-            waterRepository.addWaterIntake(
+            val result = waterRepository.addWaterIntake(
                 amount = amount,
                 containerPreset = ContainerPreset(name = container, volume = amount),
                 beverageKey = beverage,
                 beverageMultiplier = resolveCustomMultiplier(context, beverage),
             )
+            result.onSuccess {
+                val userProfile = userRepository.userProfile.first()
+                if (userProfile != null) {
+                    HydroNotificationScheduler.onWaterEntryAdded(
+                        context = context,
+                        userProfile = userProfile,
+                        userRepository = userRepository,
+                        waterIntakeRepository = waterRepository
+                    )
+                }
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             Log.e(TAG, "❌ Widget quick-add failed", e)
         }
@@ -56,10 +72,14 @@ class QuickAddAction : ActionCallback {
             it.name == beverage || it.displayName.equals(beverage, ignoreCase = true)
         }
         if (isStandard) return null
-        return runCatching {
+        return try {
             DatabaseInitializer.getCustomBeverageRepository(context).getAll().first()
                 .firstOrNull { it.name.equals(beverage, ignoreCase = true) }?.hydrationMultiplier
-        }.getOrNull()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            null
+        }
     }
 
     companion object {
