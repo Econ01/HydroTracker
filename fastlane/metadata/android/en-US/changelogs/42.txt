@@ -1,0 +1,1 @@
+Added liquid ripple goal celebrations with an Appearance toggle and a developer tuning lab. Fixed morning reminder timing after an incomplete day, added automatic reminder pausing, and made widget quick-adds reset the reminder schedule correctly.
