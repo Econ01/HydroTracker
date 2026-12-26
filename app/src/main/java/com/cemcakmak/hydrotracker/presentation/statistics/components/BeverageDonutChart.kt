@@ -30,9 +30,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -82,11 +80,12 @@ import kotlin.math.sin
  * [ColorScheme]. Tapping a segment (or its legend chip) highlights that slice, pops it outward,
  * and updates the centre label with a blur-morph transition.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BeverageDonutChart(
     items: List<BeverageBreakdownItem>,
     volumeUnit: VolumeUnit,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
     strokeWidth: Dp = 40.dp,
     selectedStrokeWidthBoost: Dp = 8.dp,
     segmentGap: Dp = 50.dp,
@@ -95,7 +94,6 @@ fun BeverageDonutChart(
 ) {
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
-    var selectedIndex by remember { mutableIntStateOf(-1) }
 
     val colorRoles = rememberBeverageColorRoles(items)
 
@@ -155,7 +153,7 @@ fun BeverageDonutChart(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .pointerInput(items) {
+                .pointerInput(items, selectedIndex) {
                     detectTapGestures { offset ->
                         val selected = segmentIndexAtTap(
                             offset = offset,
@@ -166,7 +164,7 @@ fun BeverageDonutChart(
                             gapPx = gapPx
                         )
                         if (selected != -1) {
-                            selectedIndex = if (selectedIndex == selected) -1 else selected
+                            onSelectedIndexChange(if (selectedIndex == selected) -1 else selected)
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         }
                     }
@@ -269,7 +267,7 @@ fun BeverageDonutChart(
                     roles = colorRoles[index],
                     isSelected = isSelected,
                     onClick = {
-                        selectedIndex = if (isSelected) -1 else index
+                        onSelectedIndexChange(if (isSelected) -1 else index)
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     }
                 )
@@ -291,7 +289,6 @@ private data class CentreLabelState(
 /**
  * A compact, tappable legend chip for a single beverage slice.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BeverageChip(
     item: BeverageBreakdownItem,
@@ -657,7 +654,6 @@ private fun segmentIndexAtTap(
     return -1
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Preview(showBackground = true, name = "Beverage Donut Chart")
 @Composable
 private fun BeverageDonutChartPreview() {
@@ -766,7 +762,9 @@ private fun BeverageDonutChartPreview() {
     HydroTrackerTheme {
         BeverageDonutChart(
             items = items,
-            volumeUnit = VolumeUnit.MILLILITRES
+            volumeUnit = VolumeUnit.MILLILITRES,
+            selectedIndex = -1,
+            onSelectedIndexChange = {}
         )
     }
 }

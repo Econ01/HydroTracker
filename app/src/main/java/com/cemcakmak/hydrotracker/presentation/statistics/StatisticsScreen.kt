@@ -36,15 +36,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -57,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.rememberNavBackStack
 import com.cemcakmak.hydrotracker.R
@@ -73,6 +78,7 @@ import com.cemcakmak.hydrotracker.presentation.common.BeverageOption
 import com.cemcakmak.hydrotracker.presentation.common.MainNavigationScaffold
 import com.cemcakmak.hydrotracker.presentation.common.MainTabTopAppBar
 import com.cemcakmak.hydrotracker.presentation.common.NavigationRoutes
+import com.cemcakmak.hydrotracker.presentation.common.shouldUseTwoPaneLayout
 import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropBlurState
 import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropBlurStyle
 import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropProgressive
@@ -91,14 +97,14 @@ import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.utils.NumberFormatters
 import com.cemcakmak.hydrotracker.utils.VolumeUnitConverter
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StatisticsScreen(
     uiState: StatisticsUiState,
     themePreferences: ThemePreferences = ThemePreferences(),
     userProfile: UserProfile? = null,
     activeBeverages: List<BeverageOption> = BeverageType.getAllSorted().map { it.toOption() },
-    paddingValues: PaddingValues
+    paddingValues: PaddingValues,
+    windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2()
 ) {
     val volumeUnit = userProfile?.volumeUnit ?: VolumeUnit.MILLILITRES
     val timeFormat = themePreferences.timeFormat
@@ -113,6 +119,7 @@ fun StatisticsScreen(
 
     val backdropState = rememberBackdropBlurState()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    var selectedBeverageIndex by rememberSaveable { mutableIntStateOf(-1) }
 
     Scaffold(
         modifier = Modifier
@@ -126,37 +133,107 @@ fun StatisticsScreen(
         },
         containerColor = Color.Transparent
     ) { innerPadding ->
+        val showTwoPaneLayout = shouldUseTwoPaneLayout(windowAdaptiveInfo.windowSizeClass) &&
+            !uiState.isLoading && uiState.hasData
+
+        val heroContent: @Composable () -> Unit = {
+            HeroAndOverviewContent(
+                uiState = uiState,
+                volumeUnit = volumeUnit,
+                timeFormat = timeFormat
+            )
+        }
+        val breakdownContent: @Composable () -> Unit = {
+            BeverageAndContainerContent(
+                uiState = uiState,
+                volumeUnit = volumeUnit,
+                activeBeverages = activeBeverages,
+                selectedIndex = selectedBeverageIndex,
+                onSelectedIndexChange = { selectedBeverageIndex = it }
+            )
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (edgeEffectStyle == EdgeEffect.BLURRED) {
-                            Modifier
-                                .backdropSource(backdropState)
-                                .background(MaterialTheme.colorScheme.surface)
-                        } else {
-                            Modifier
+            if (showTwoPaneLayout) {
+                AdaptiveStatisticsLayout(
+                    windowAdaptiveInfo = windowAdaptiveInfo,
+                    // Keep the consuming top effect outside the captured content.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (edgeEffectStyle == EdgeEffect.BLURRED) {
+                                Modifier
+                                    .backdropSource(backdropState)
+                                    .background(MaterialTheme.colorScheme.surface)
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    heroPane = {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                            heroContent()
+                            Spacer(
+                                modifier = Modifier.height(
+                                    paddingValues.calculateBottomPadding() + 24.dp
+                                )
+                            )
                         }
-                    )
-                    .padding(horizontal = 16.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                    },
+                    breakdownPane = {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                            breakdownContent()
+                            Spacer(
+                                modifier = Modifier.height(
+                                    paddingValues.calculateBottomPadding() + 24.dp
+                                )
+                            )
+                        }
+                    }
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (edgeEffectStyle == EdgeEffect.BLURRED) {
+                                Modifier
+                                    .backdropSource(backdropState)
+                                    .background(MaterialTheme.colorScheme.surface)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .padding(horizontal = 16.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
 
-                when {
-                    uiState.isLoading -> StatisticsLoadingState()
-                    !uiState.hasData -> StatisticsEmptyState()
-                    else -> StatisticsContent(
-                        uiState = uiState,
-                        volumeUnit = volumeUnit,
-                        timeFormat = timeFormat,
-                        activeBeverages = activeBeverages
-                    )
+                    when {
+                        uiState.isLoading -> StatisticsLoadingState()
+                        !uiState.hasData -> StatisticsEmptyState()
+                        else -> {
+                            heroContent()
+                            breakdownContent()
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))
                 }
-
-                Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))
             }
 
             TopEdgeEffect(
@@ -166,19 +243,17 @@ fun StatisticsScreen(
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
+
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StatisticsContent(
+private fun HeroAndOverviewContent(
     uiState: StatisticsUiState,
     volumeUnit: VolumeUnit,
-    timeFormat: TimeFormat,
-    activeBeverages: List<BeverageOption>
+    timeFormat: TimeFormat
 ) {
     val context = LocalContext.current
-    val resolvedBeverages = resolveBeverageDisplayNames(uiState.beverageBreakdown, activeBeverages)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -196,7 +271,10 @@ private fun StatisticsContent(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val averageDailyIntakeDisplayUnit = VolumeUnitConverter.selectDisplayUnit(uiState.averageDailyIntake, volumeUnit)
+            val averageDailyIntakeDisplayUnit = VolumeUnitConverter.selectDisplayUnit(
+                uiState.averageDailyIntake,
+                volumeUnit
+            )
 
             Box(modifier = Modifier.weight(1f)) {
                 HeroStatItem(
@@ -209,8 +287,17 @@ private fun StatisticsContent(
                         bottomEnd = CornerSize(10.dp)
                     ),
                     hapticsEnabled = false,
-                    tooltipText = VolumeUnitConverter.format(context, uiState.averageDailyIntake, volumeUnit),
-                    formatValue = { VolumeUnitConverter.formatValue(it.toDouble(), averageDailyIntakeDisplayUnit) },
+                    tooltipText = VolumeUnitConverter.format(
+                        context,
+                        uiState.averageDailyIntake,
+                        volumeUnit
+                    ),
+                    formatValue = {
+                        VolumeUnitConverter.formatValue(
+                            it.toDouble(),
+                            averageDailyIntakeDisplayUnit
+                        )
+                    },
                     suffix = stringResource(averageDailyIntakeDisplayUnit.shortLabelResId),
                     entryDelayMillis = EntryAnimationDefaults.DELAY_MS
                 )
@@ -227,7 +314,10 @@ private fun StatisticsContent(
                         bottomEnd = CornerSize(10.dp)
                     ),
                     hapticsEnabled = false,
-                    tooltipText = stringResource(R.string.percent_format, "${uiState.goalSuccessRate.toInt()}%"),
+                    tooltipText = stringResource(
+                        R.string.percent_format,
+                        "${uiState.goalSuccessRate.toInt()}%"
+                    ),
                     formatValue = { it.toInt().toString() },
                     suffix = "%",
                     entryDelayMillis = EntryAnimationDefaults.DELAY_MS
@@ -250,7 +340,6 @@ private fun StatisticsContent(
                     entryDelayMillis = EntryAnimationDefaults.DELAY_MS
                 )
             }
-
         }
     }
 
@@ -267,11 +356,24 @@ private fun StatisticsContent(
         timeFormat = timeFormat,
         volumeUnit = volumeUnit
     )
+}
+
+@Composable
+private fun BeverageAndContainerContent(
+    uiState: StatisticsUiState,
+    volumeUnit: VolumeUnit,
+    activeBeverages: List<BeverageOption>,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit
+) {
+    val resolvedBeverages = resolveBeverageDisplayNames(uiState.beverageBreakdown, activeBeverages)
 
     SectionHeader(title = stringResource(R.string.statistics_section_beverages))
     BeverageDonutChart(
         items = resolvedBeverages,
         volumeUnit = volumeUnit,
+        selectedIndex = selectedIndex,
+        onSelectedIndexChange = onSelectedIndexChange,
         entryDelayMillis = EntryAnimationDefaults.DELAY_MS
     )
 
@@ -282,7 +384,6 @@ private fun StatisticsContent(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StatisticsEmptyState() {
     Column(
@@ -402,7 +503,7 @@ private fun resolveBeverageDisplayNames(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@PreviewScreenSizes
 @Preview(showBackground = true, name = "Statistics Screen", showSystemUi = false)
 @Composable
 private fun StatisticsScreenPreview() {
@@ -498,6 +599,7 @@ private fun StatisticsScreenPreview() {
     }
 }
 
+@PreviewScreenSizes
 @Preview(showBackground = true, name = "Loading State")
 @Composable
 private  fun StatisticsLoadingStatePreview() {
@@ -522,6 +624,7 @@ private  fun StatisticsLoadingStatePreview() {
     }
 }
 
+@PreviewScreenSizes
 @Preview(showBackground = true, name = "Empty State")
 @Composable
 private  fun StatisticsEmptyStatePreview() {

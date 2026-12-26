@@ -36,7 +36,11 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.EaseOut
@@ -62,6 +67,7 @@ import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.presentation.common.MainNavigationScaffold
 import com.cemcakmak.hydrotracker.presentation.common.MainTabTopAppBar
 import com.cemcakmak.hydrotracker.presentation.common.NavigationRoutes
+import com.cemcakmak.hydrotracker.presentation.common.shouldUseTwoPaneLayout
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.cemcakmak.hydrotracker.data.database.entities.DailySummary
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
@@ -93,7 +99,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HistoryScreen(
     uiState: HistoryUiState,
@@ -106,7 +111,8 @@ fun HistoryScreen(
     onNextPeriod: () -> Unit,
     onDaySelected: (String) -> Unit,
     onUpdateEntry: (WaterIntakeEntry, WaterIntakeEntry) -> Unit,
-    onDeleteEntry: (WaterIntakeEntry) -> Unit
+    onDeleteEntry: (WaterIntakeEntry) -> Unit,
+    windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2()
 ) {
     val haptics = LocalHapticFeedback.current
 
@@ -139,133 +145,192 @@ fun HistoryScreen(
             )
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (edgeEffectStyle == EdgeEffect.BLURRED) {
-                            Modifier
-                                .backdropSource(backdropState)
-                                .background(MaterialTheme.colorScheme.surface)
-                        } else {
-                            Modifier
-                        }
-                    )
-            ) {
-                item {
-                    Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+        val useTwoPaneLayout = shouldUseTwoPaneLayout(
+            windowSizeClass = windowAdaptiveInfo.windowSizeClass
+        )
+
+        val chartContent: @Composable () -> Unit = {
+            PeriodSelector(
+                selectedPeriod = uiState.selectedPeriod,
+                onPeriodSelected = onPeriodSelected,
+                currentWeekOffset = uiState.weekOffset,
+                currentMonthOffset = uiState.monthOffset,
+                currentYearOffset = uiState.yearOffset,
+                onPreviousPeriod = onPreviousPeriod,
+                onNextPeriod = onNextPeriod,
+                weekStartDay = themePreferences.weekStartDay,
+                dateFormat = themePreferences.dateFormat
+            )
+
+            AnimatedContent(
+                targetState = uiState.selectedPeriod,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = {
+                    val direction = when {
+                        targetState.ordinal > initialState.ordinal -> 1
+                        targetState.ordinal < initialState.ordinal -> -1
+                        else -> 0
+                    }
+                    val slideDuration = 600
+
+                    (slideInHorizontally(tween(slideDuration, easing = EaseOutCubic)) { fullWidth ->
+                        fullWidth * direction
+                    } + fadeIn(tween(slideDuration, easing = EaseOutCubic)))
+                        .togetherWith(
+                            slideOutHorizontally(tween(slideDuration, easing = EaseOutCubic)) { fullWidth ->
+                                -fullWidth * direction
+                            } + fadeOut(tween(slideDuration, easing = EaseOutCubic))
+                        )
+                        .using(SizeTransform(clip = false))
+                },
+                label = "historyPeriodTransition"
+            ) { period ->
+                val blur by transition.animateDp(
+                    transitionSpec = { tween(600, easing = EaseOutCubic) },
+                    label = "historyPeriodBlur"
+                ) { enterExit ->
+                    if (enterExit == EnterExitState.Visible) 0.dp else 10.dp
                 }
 
-                // Period Selector
-                item {
-                    PeriodSelector(
-                        selectedPeriod = uiState.selectedPeriod,
-                        onPeriodSelected = onPeriodSelected,
-                        currentWeekOffset = uiState.weekOffset,
-                        currentMonthOffset = uiState.monthOffset,
-                        currentYearOffset = uiState.yearOffset,
-                        onPreviousPeriod = onPreviousPeriod,
-                        onNextPeriod = onNextPeriod,
-                        weekStartDay = themePreferences.weekStartDay,
-                        dateFormat = themePreferences.dateFormat
-                    )
-                }
-
-                // Main Chart Section
-                item {
-                    AnimatedContent(
-                        targetState = uiState.selectedPeriod,
-                        modifier = Modifier.fillMaxWidth(),
-                        transitionSpec = {
-                            val direction = when {
-                                targetState.ordinal > initialState.ordinal -> 1
-                                targetState.ordinal < initialState.ordinal -> -1
-                                else -> 0
-                            }
-                            val slideDuration = 600
-
-                            (slideInHorizontally(tween(slideDuration, easing = EaseOutCubic)) { fullWidth ->
-                                fullWidth * direction
-                            } + fadeIn(tween(slideDuration, easing = EaseOutCubic)))
-                                .togetherWith(
-                                    slideOutHorizontally(tween(slideDuration, easing = EaseOutCubic)) { fullWidth ->
-                                        -fullWidth * direction
-                                    } + fadeOut(tween(slideDuration, easing = EaseOutCubic))
-                                )
-                                .using(SizeTransform(clip = false))
-                        },
-                        label = "historyPeriodTransition"
-                    ) { period ->
-                        val blur by transition.animateDp(
-                            transitionSpec = { tween(600, easing = EaseOutCubic) },
-                            label = "historyPeriodBlur"
-                        ) { enterExit ->
-                            if (enterExit == EnterExitState.Visible) 0.dp else 10.dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .blur(blur, BlurredEdgeTreatment.Unbounded)
+                ) {
+                    when (period) {
+                        TimePeriod.WEEKLY -> {
+                            WeeklyChartSection(
+                                weekOffset = uiState.weekOffset,
+                                summaries = uiState.summaries,
+                                stats = uiState.weeklyStats,
+                                weekStartDay = themePreferences.weekStartDay,
+                                volumeUnit = volumeUnit,
+                                animationDelayMillis = CHART_ANIMATION_DELAY_MILLIS,
+                                onDaySelected = onDaySelected
+                            )
                         }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .blur(blur, BlurredEdgeTreatment.Unbounded)
-                        ) {
-                            when (period) {
-                                TimePeriod.WEEKLY -> {
-                                    WeeklyChartSection(
-                                        weekOffset = uiState.weekOffset,
-                                        summaries = uiState.summaries,
-                                        stats = uiState.weeklyStats,
-                                        weekStartDay = themePreferences.weekStartDay,
-                                        volumeUnit = volumeUnit,
-                                        animationDelayMillis = CHART_ANIMATION_DELAY_MILLIS,
-                                        onDaySelected = onDaySelected
-                                    )
-                                }
-                                TimePeriod.MONTHLY -> {
-                                    MonthlyChartSection(
-                                        summaries = uiState.summaries,
-                                        stats = uiState.monthlyStats,
-                                        weekStartDay = themePreferences.weekStartDay,
-                                        animationDelayMillis = CHART_ANIMATION_DELAY_MILLIS,
-                                        onDaySelected = onDaySelected
-                                    )
-                                }
-                                TimePeriod.YEARLY -> {
-                                    YearlyChartSection(
-                                        summaries = uiState.summaries,
-                                        stats = uiState.yearlyStats,
-                                        volumeUnit = volumeUnit,
-                                        animationDelayMillis = CHART_ANIMATION_DELAY_MILLIS
-                                    )
-                                }
-                            }
+                        TimePeriod.MONTHLY -> {
+                            MonthlyChartSection(
+                                summaries = uiState.summaries,
+                                stats = uiState.monthlyStats,
+                                weekStartDay = themePreferences.weekStartDay,
+                                animationDelayMillis = CHART_ANIMATION_DELAY_MILLIS,
+                                onDaySelected = onDaySelected
+                            )
+                        }
+                        TimePeriod.YEARLY -> {
+                            YearlyChartSection(
+                                summaries = uiState.summaries,
+                                stats = uiState.yearlyStats,
+                                volumeUnit = volumeUnit,
+                                animationDelayMillis = CHART_ANIMATION_DELAY_MILLIS
+                            )
                         }
                     }
                 }
+            }
+        }
 
-                // Selected day entries
-                item {
-                    SelectedDayEntries(
-                        selectedDate = uiState.selectedDate,
-                        entries = uiState.selectedDateEntries,
-                        userProfile = userProfile,
-                        themePreferences = themePreferences,
-                        onEdit = { entry ->
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            entryToEdit = entry
-                        },
-                        onDelete = { entry ->
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDeleteEntry(entry)
-                        }
-                    )
+        val selectedEntriesContent: @Composable () -> Unit = {
+            SelectedDayEntries(
+                selectedDate = uiState.selectedDate,
+                entries = uiState.selectedDateEntries,
+                userProfile = userProfile,
+                themePreferences = themePreferences,
+                selectionEnabled = uiState.selectedPeriod != TimePeriod.YEARLY,
+                showEmptyEntriesState = useTwoPaneLayout,
+                onEdit = { entry ->
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    entryToEdit = entry
+                },
+                onDelete = { entry ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onDeleteEntry(entry)
                 }
+            )
+        }
 
-                item {
-                    Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (useTwoPaneLayout) {
+                AdaptiveHistoryLayout(
+                    windowAdaptiveInfo = windowAdaptiveInfo,
+                    // Keep the consuming top effect outside the captured content.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (edgeEffectStyle == EdgeEffect.BLURRED) {
+                                Modifier
+                                    .backdropSource(backdropState)
+                                    .background(MaterialTheme.colorScheme.surface)
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    chartPane = {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                                chartContent()
+                                Spacer(
+                                    modifier = Modifier.height(
+                                        paddingValues.calculateBottomPadding() + 24.dp
+                                    )
+                                )
+                            }
+                        }
+                    },
+                    entriesPane = {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                                selectedEntriesContent()
+                                Spacer(
+                                    modifier = Modifier.height(
+                                        paddingValues.calculateBottomPadding() + 96.dp
+                                    )
+                                )
+                            }
+                        }
+                    }
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (edgeEffectStyle == EdgeEffect.BLURRED) {
+                                Modifier
+                                    .backdropSource(backdropState)
+                                    .background(MaterialTheme.colorScheme.surface)
+                            } else {
+                                Modifier
+                            }
+                        )
+                ) {
+                    item {
+                        Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+                    }
+                    item { chartContent() }
+                    item { selectedEntriesContent() }
+                    item {
+                        Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))
+                    }
                 }
             }
 
@@ -276,7 +341,6 @@ fun HistoryScreen(
                 modifier = Modifier.align(Alignment.TopCenter)
             )
 
-            // Edit entry dialogue
             entryToEdit?.let { entry ->
                 EditWaterDialog(
                     entry = entry,
@@ -291,6 +355,7 @@ fun HistoryScreen(
                 )
             }
         }
+
     }
 }
 
@@ -302,7 +367,6 @@ enum class TimePeriod(@param:StringRes val displayNameResId: Int) {
     YEARLY(R.string.history_period_yearly)
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PeriodSelector(
     selectedPeriod: TimePeriod,
@@ -525,6 +589,8 @@ internal fun SelectedDayEntries(
     entries: List<WaterIntakeEntry>,
     userProfile: UserProfile?,
     themePreferences: ThemePreferences,
+    selectionEnabled: Boolean = true,
+    showEmptyEntriesState: Boolean = false,
     onEdit: (WaterIntakeEntry) -> Unit,
     onDelete: (WaterIntakeEntry) -> Unit
 ) {
@@ -583,11 +649,23 @@ internal fun SelectedDayEntries(
                     )
 
                     Text(
-                        text = stringResource(R.string.history_select_day_hint),
+                        text = stringResource(
+                            if (selectionEnabled) {
+                                R.string.history_select_day_hint
+                            } else {
+                                R.string.history_yearly_day_details_hint
+                            }
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = MaterialTheme.colorScheme.secondary,
+                        textAlign = TextAlign.Center
                     )
                 }
+            } else if (dayEntries.isEmpty() && showEmptyEntriesState) {
+                EmptyDayEntriesState(
+                    date = date,
+                    themePreferences = themePreferences
+                )
             } else {
                 DailyEntriesSection(
                     entries = dayEntries,
@@ -602,6 +680,48 @@ internal fun SelectedDayEntries(
                     )
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun EmptyDayEntriesState(
+    date: String,
+    themePreferences: ThemePreferences,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            text = DateTimeFormatters.formatDate(
+                LocalDate.parse(date),
+                themePreferences.dateFormat
+            ),
+            style = MaterialTheme.typography.titleLargeEmphasized
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = ImageVector.vectorResource(R.drawable.format_list_bulleted),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary
+            )
+            Text(
+                text = stringResource(R.string.history_no_entries_for_day_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.history_no_entries_for_day_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -646,7 +766,7 @@ internal fun getCurrentPeriodText(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@PreviewScreenSizes
 @Preview(showBackground = true, name = "History Screen")
 @Composable
 private fun HistoryScreenPreview() {

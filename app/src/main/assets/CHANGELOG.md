@@ -1,3 +1,14 @@
+[2.0]
+Added
+- Adaptive layouts for Home, History, Statistics and Settings on tablets and foldables
+- Side-by-side categories and options in Settings on larger screens
+- Helpful empty states when there are no drinks or daily details to show
+
+Changed
+- Improved navigation animations and back gestures across different screen sizes
+- Refined daily drink entries, charts and beverage statistics for larger screens
+- Updated translations
+
 [1.9]
 Added
 - New liquid ripple celebration every time you reach your daily goal

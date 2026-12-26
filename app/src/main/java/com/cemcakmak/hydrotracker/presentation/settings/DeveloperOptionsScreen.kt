@@ -138,7 +138,7 @@ fun DeveloperOptionsScreen(
     val haptics = LocalHapticFeedback.current
 
     val isPreview = LocalInspectionMode.current
-    val shouldApplyDepth = !isPreview && wasPop
+    val shouldApplyDepth = !isPreview && wasPop && !LocalSettingsInDetailPane.current
 
     val blur by if (shouldApplyDepth) {
         val animatedContentScope = LocalNavAnimatedContentScope.current

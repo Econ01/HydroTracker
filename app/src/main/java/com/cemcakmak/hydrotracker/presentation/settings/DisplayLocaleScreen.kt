@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -78,7 +77,6 @@ import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.utils.AppLocale
 import com.cemcakmak.hydrotracker.utils.VolumeUnitConverter
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DisplayLocaleScreen(
     themePreferences: ThemePreferences = ThemePreferences(),
@@ -92,7 +90,7 @@ fun DisplayLocaleScreen(
     onNavigateBack: () -> Unit = {}
 ) {
     val isPreview = LocalInspectionMode.current
-    val shouldApplyDepth = !isPreview && wasPop
+    val shouldApplyDepth = !isPreview && wasPop && !LocalSettingsInDetailPane.current
 
     val blur by if (shouldApplyDepth) {
         val animatedContentScope = LocalNavAnimatedContentScope.current
@@ -401,7 +399,6 @@ private fun WeekStartBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TimeFormatSection(
     timeFormat: TimeFormat,
