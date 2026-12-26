@@ -308,8 +308,8 @@
     <string name="appearance_number_animation_title">Анимация прокрутки цифр</string>
     <string name="appearance_number_animation_desc">Отключите для более простой анимации счётчика</string>
     <string name="appearance_liquid_ripple_title">Эффект жидкой ряби</string>
-    <string name="appearance_liquid_ripple_desc">Полноэкранные жидкие волны на поддерживаемых устройствах</string>
-    <string name="appearance_liquid_ripple_unsupported">Требуется Android 13 или новее</string>
+    <string name="appearance_liquid_ripple_desc">Полноэкранный режим Liquid Waves на поддерживаемых устройствах</string>
+    <string name="appearance_liquid_ripple_unsupported">Требуется Android 13 или выше</string>
     <string name="appearance_edge_effect_title">Эффект по краям</string>
     <string name="appearance_beverage_colors_title">Цвета напитков</string>
     <string name="appearance_beverage_colors_desc">Окрашивать карточки и записи на главном экране в цвет напитка</string>

@@ -301,9 +301,9 @@
     <string name="appearance_haptics_desc">Vibriere beim Tasten drücken und Aktionen</string>
     <string name="appearance_number_animation_title">Rolling Number Animation</string>
     <string name="appearance_number_animation_desc">Switch off for a lighter count-up animation</string>
-    <string name="appearance_liquid_ripple_title">Liquid-Ripple-Effekt</string>
-    <string name="appearance_liquid_ripple_desc">Flüssige Wellen im Vollbild auf unterstützten Geräten</string>
-    <string name="appearance_liquid_ripple_unsupported">Erfordert Android 13 oder neuer</string>
+    <string name="appearance_liquid_ripple_title">Liquid Ripple Effect</string>
+    <string name="appearance_liquid_ripple_desc">Full-screen liquid waves on supported devices</string>
+    <string name="appearance_liquid_ripple_unsupported">Requires Android 13 or newer</string>
     <string name="appearance_edge_effect_title">Edge Effect</string>
     <string name="appearance_beverage_colors_title">Beverage Colours</string>
     <string name="appearance_beverage_colors_desc">Tint home-screen cards and entries with each beverage’s colour</string>
