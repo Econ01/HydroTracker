@@ -301,6 +301,9 @@
     <string name="appearance_haptics_desc">Vibre en appuyant sur les boutons et lors des actions</string>
     <string name="appearance_number_animation_title">Animation Chiffres Défilants</string>
     <string name="appearance_number_animation_desc">Désactiver pour une animation de compteur plus légère</string>
+    <string name="appearance_liquid_ripple_title">Effet d’ondulation liquide</string>
+    <string name="appearance_liquid_ripple_desc">Vagues liquides en plein écran sur les appareils compatibles</string>
+    <string name="appearance_liquid_ripple_unsupported">Nécessite Android 13 ou version ultérieure</string>
     <string name="appearance_edge_effect_title">Effet de Bordure</string>
     <string name="appearance_beverage_colors_title">Couleurs de Boisson</string>
     <string name="appearance_beverage_colors_desc">Colore les cartes et les entrées de l\'écran d\'accueil avec la couleur de chaque boisson</string>

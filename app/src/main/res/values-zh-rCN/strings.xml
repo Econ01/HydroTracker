@@ -298,6 +298,9 @@
     <string name="appearance_haptics_desc">点击按钮和操作时提供振动反馈</string>
     <string name="appearance_number_animation_title">数字滚动动画</string>
     <string name="appearance_number_animation_desc">关闭以使用更清凉的计数动画</string>
+    <string name="appearance_liquid_ripple_title">液体涟漪效果</string>
+    <string name="appearance_liquid_ripple_desc">在支持的设备上显示全屏液体波纹</string>
+    <string name="appearance_liquid_ripple_unsupported">需要 Android 13 或更高版本</string>
     <string name="appearance_edge_effect_title">边缘效果</string>
     <string name="appearance_beverage_colors_title">饮品颜色</string>
     <string name="appearance_beverage_colors_desc">用每种饮品的颜色来为主屏卡片和条目上色</string>

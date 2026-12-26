@@ -301,6 +301,9 @@
     <string name="appearance_haptics_desc">Vibrar en pulsaciones de botón y acciones</string>
     <string name="appearance_number_animation_title">Animación de Número Giratorio</string>
     <string name="appearance_number_animation_desc">Desactivar para una animación de conteo más ligera</string>
+    <string name="appearance_liquid_ripple_title">Efecto de ondulación líquida</string>
+    <string name="appearance_liquid_ripple_desc">Ondas líquidas a pantalla completa en dispositivos compatibles</string>
+    <string name="appearance_liquid_ripple_unsupported">Requiere Android 13 o una versión posterior</string>
     <string name="appearance_edge_effect_title">Efecto de Borde</string>
     <string name="appearance_beverage_colors_title">Colores de Bebida</string>
     <string name="appearance_beverage_colors_desc">Pintar las tarjetas y entradas de la pantalla principal con cada color de cada bebida</string>

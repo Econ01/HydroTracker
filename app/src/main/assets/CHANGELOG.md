@@ -1,3 +1,13 @@
+[1.9]
+Added
+- New liquid ripple celebration every time you reach your daily goal
+
+Fixed
+- Fixed the first morning reminder arriving late when the previous day's goal was not completed
+- Reminders now pause automatically after two consecutive reminders are ignored and resume the next day
+- Adding a drink from a home-screen widget now resets the reminder schedule correctly
+- Paused reminder indicators now update immediately on Home and in notification settings
+
 [1.8.3]
 Fixed
 - Fixed Days Tracked in Profile counting only the last 30 days instead of the full tracking history

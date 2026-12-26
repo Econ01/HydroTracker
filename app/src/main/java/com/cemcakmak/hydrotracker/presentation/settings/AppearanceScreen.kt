@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -93,7 +92,6 @@ import com.cemcakmak.hydrotracker.ui.theme.extendedColorScheme
 import com.cemcakmak.hydrotracker.ui.theme.fontFamilyFor
 import com.cemcakmak.hydrotracker.utils.OemFontWarning
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppearanceScreen(
     themePreferences: ThemePreferences = ThemePreferences(),
@@ -112,6 +110,8 @@ fun AppearanceScreen(
     onEdgeEffectChange: (EdgeEffect) -> Unit = {},
     onUseBeverageColorsChange: (Boolean) -> Unit = {},
     onNumberAnimationStyleChange: (NumberAnimationStyle) -> Unit = {},
+    isLiquidRippleSupported: Boolean = true,
+    onLiquidRippleEnabledChange: (Boolean) -> Unit = {},
     onNavigateToWidget: () -> Unit = {},
     onNavigateBack: () -> Unit = {}
 ) {
@@ -201,7 +201,10 @@ fun AppearanceScreen(
                     isHapticsEnabled = isHapticsEnabled,
                     onHapticsEnabledChange = onHapticsEnabledChange,
                     numberAnimationStyle = themePreferences.numberAnimationStyle,
-                    onNumberAnimationStyleChange = onNumberAnimationStyleChange
+                    onNumberAnimationStyleChange = onNumberAnimationStyleChange,
+                    isLiquidRippleEnabled = themePreferences.liquidRippleEnabled,
+                    isLiquidRippleSupported = isLiquidRippleSupported,
+                    onLiquidRippleEnabledChange = onLiquidRippleEnabledChange
                 )
             }
 
@@ -242,7 +245,6 @@ fun AppearanceScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThemePreviewCard(themePreferences: ThemePreferences) {
     val animatedProgress = remember { Animatable(0f) }
@@ -310,7 +312,6 @@ private fun ThemePreviewCard(themePreferences: ThemePreferences) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DarkModeSection(
     darkMode: DarkModePreference,
@@ -374,7 +375,6 @@ private fun DarkModeSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ColorSection(
     themePreferences: ThemePreferences,
@@ -948,14 +948,17 @@ private fun FeedbackSection(
     isHapticsEnabled: Boolean,
     onHapticsEnabledChange: (Boolean) -> Unit,
     numberAnimationStyle: NumberAnimationStyle,
-    onNumberAnimationStyleChange: (NumberAnimationStyle) -> Unit
+    onNumberAnimationStyleChange: (NumberAnimationStyle) -> Unit,
+    isLiquidRippleEnabled: Boolean,
+    isLiquidRippleSupported: Boolean,
+    onLiquidRippleEnabledChange: (Boolean) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSectionHeader(stringResource(R.string.appearance_feedback_header))
 
         Column {
-            SettingsGroupCard(index = 0, size = 2) {
+            SettingsGroupCard(index = 0, size = 3) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1012,7 +1015,7 @@ private fun FeedbackSection(
                     )
                 }
             }
-            SettingsGroupCard(index = 1, size = 2) {
+            SettingsGroupCard(index = 1, size = 3) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1059,6 +1062,66 @@ private fun FeedbackSection(
                             haptics.performHapticFeedback(hapticType)
                         },
                         thumbContent = if (isRolling) {
+                            {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.check_filled),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    )
+                }
+            }
+            SettingsGroupCard(index = 2, size = 3) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(
+                            if (isLiquidRippleEnabled && isLiquidRippleSupported) {
+                                R.drawable.ripples_filled
+                            } else {
+                                R.drawable.ripples
+                            }
+                        ),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.appearance_liquid_ripple_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isLiquidRippleSupported) {
+                                    R.string.appearance_liquid_ripple_desc
+                                } else {
+                                    R.string.appearance_liquid_ripple_unsupported
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = isLiquidRippleEnabled && isLiquidRippleSupported,
+                        enabled = isLiquidRippleSupported,
+                        onCheckedChange = { enabled ->
+                            onLiquidRippleEnabledChange(enabled)
+                            haptics.performHapticFeedback(
+                                if (enabled) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                            )
+                        },
+                        thumbContent = if (isLiquidRippleEnabled && isLiquidRippleSupported) {
                             {
                                 Icon(
                                     imageVector = ImageVector.vectorResource(R.drawable.check_filled),

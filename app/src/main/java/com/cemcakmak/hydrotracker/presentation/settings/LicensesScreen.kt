@@ -175,6 +175,14 @@ private fun loadLicenses(context: Context): List<LicenseEntry> {
                     )
                 )
             }
+            add(
+                LicenseEntry(
+                    name = "Essentials liquid ripple shader",
+                    version = "Adapted AGSL implementation",
+                    license = "MIT",
+                    url = "https://github.com/sameerasw/essentials/blob/main/LICENSE"
+                )
+            )
         }
     } catch (_: Exception) {
         emptyList()

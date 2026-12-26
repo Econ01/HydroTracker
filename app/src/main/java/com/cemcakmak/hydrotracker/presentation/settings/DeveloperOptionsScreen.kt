@@ -130,6 +130,7 @@ fun DeveloperOptionsScreen(
     onNavigateToHapticsTest: () -> Unit = {},
     onNavigateToHapticsLab: () -> Unit = {},
     onNavigateToAnimationMotionLab: () -> Unit = {},
+    onNavigateToLiquidRippleLab: () -> Unit = {},
     onNavigateToUpdateTesting: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -241,7 +242,7 @@ fun DeveloperOptionsScreen(
                 DevSection("Motion") {
                     DeveloperActionCard(
                         index = 0,
-                        size = 1,
+                        size = 2,
                         title = "Animation Motion Lab",
                         description = "Test RollingNumberText and BlurMorph animations",
                         icon = ImageVector.vectorResource(R.drawable.automation_filled),
@@ -249,6 +250,18 @@ fun DeveloperOptionsScreen(
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             onNavigateToAnimationMotionLab()
+                        }
+                    )
+                    DeveloperActionCard(
+                        index = 1,
+                        size = 2,
+                        title = "Liquid Ripple Lab",
+                        description = "Tune and test the full-screen AGSL liquid shader",
+                        icon = ImageVector.vectorResource(R.drawable.ripples_filled),
+                        showChevron = true,
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            onNavigateToLiquidRippleLab()
                         }
                     )
                 }
