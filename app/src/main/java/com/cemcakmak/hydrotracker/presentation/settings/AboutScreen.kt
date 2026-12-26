@@ -101,7 +101,7 @@ fun AboutScreen(
     val haptics = LocalHapticFeedback.current
 
     val isPreview = LocalInspectionMode.current
-    val shouldApplyDepth = !isPreview && wasPop
+    val shouldApplyDepth = !isPreview && wasPop && !LocalSettingsInDetailPane.current
 
     val loadedContributors by produceState(
         initialValue = contributors,

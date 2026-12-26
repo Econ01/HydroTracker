@@ -1,3 +1,23 @@
+/*
+ *
+ *  * HydroTracker - A modern and private water intake tracking application
+ *  * Copyright (c) 2026 Ali Cem Çakmak
+ *
+ *  * This program is free software: you can redistribute it and/or modify
+ *  * it under the terms of the GNU General Public License as published by
+ *  * the Free Software Foundation, either version 3 of the License, or
+ *  * (at your option) any later version.
+ *
+ *  * This program is distributed in the hope that it will be useful,
+ *  * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  * GNU General Public License for more details.
+ *
+ *  * You should have received a copy of the GNU General Public License
+ *  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
 package com.cemcakmak.hydrotracker.presentation.home
 
 import androidx.compose.animation.*
@@ -14,8 +34,12 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.carousel.CarouselState
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.adaptive.WindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
@@ -36,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.database.dao.ContainerPresetDao
 import com.cemcakmak.hydrotracker.data.database.dao.DailySummaryDao
@@ -49,6 +74,7 @@ import com.cemcakmak.hydrotracker.data.database.entities.WaterIntakeEntry
 import com.cemcakmak.hydrotracker.data.database.repository.ContainerPresetRepository
 import com.cemcakmak.hydrotracker.data.database.repository.TodayStatistics
 import com.cemcakmak.hydrotracker.data.database.repository.WaterIntakeRepository
+import com.cemcakmak.hydrotracker.data.database.repository.WaterProgress
 import com.cemcakmak.hydrotracker.data.models.ActivityLevel
 import com.cemcakmak.hydrotracker.data.models.AgeGroup
 import com.cemcakmak.hydrotracker.data.models.BeverageType
@@ -92,6 +118,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.cemcakmak.hydrotracker.data.models.EdgeEffect
 import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropBlurState
@@ -104,6 +131,7 @@ import com.cemcakmak.hydrotracker.presentation.common.AnimatedNumber
 import com.cemcakmak.hydrotracker.presentation.common.EntryAnimationDefaults
 import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
 import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
+import com.cemcakmak.hydrotracker.presentation.common.shouldUseTwoPaneLayout
 import com.cemcakmak.hydrotracker.presentation.common.timeBasedGreeting
 import com.cemcakmak.hydrotracker.ui.theme.extendedColorScheme
 import kotlinx.coroutines.delay
@@ -125,7 +153,8 @@ fun HomeScreen(
     onCustomDialogChange: (Boolean) -> Unit = {},
     onCheckForUpdates: (suspend () -> Unit)? = null,
     activeUpdateVersion: String? = null,
-    onGoalAchieved: (GoalCelebrationRequest) -> Boolean = { true }
+    onGoalAchieved: (GoalCelebrationRequest) -> Boolean = { true },
+    windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2()
 ) {
     // Check for new user day when HomeScreen is displayed
     LaunchedEffect(Unit) {
@@ -406,333 +435,192 @@ fun HomeScreen(
     // Backdrop captured for the frosted top band
     val backdropState = rememberBackdropBlurState()
 
-    val scaleFraction = {
-        if (isRefreshing) 1f
-        else LinearOutSlowInEasing.transform(pullToRefreshState.distanceFraction).coerceIn(0f, 1f)
+    val useTwoPaneLayout = shouldUseTwoPaneLayout(
+        windowSizeClass = windowAdaptiveInfo.windowSizeClass
+    )
+    val recentEntriesScrollState = rememberScrollState()
+    val carouselState = rememberCarouselState { presets.size + 1 }
+    // Keep the animation above either layout so it continues when the entry section moves panes.
+    val entryTonalElevation by animateDpAsState(
+        targetValue = if (useTwoPaneLayout) 2.dp else 0.dp,
+        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        label = "recentEntriesCardElevation"
+    )
+
+    val progressContent: @Composable (Modifier) -> Unit = { contentModifier ->
+        DailyProgressSection(
+            modifier = contentModifier,
+            userProfile = userProfile,
+            themePreferences = themePreferences,
+            todayProgress = todayProgress,
+            todayStatistics = todayStatistics,
+            animatedProgress = animatedProgress,
+            isSuspended = isSuspended,
+            activeGoalCelebration = activeGoalCelebration,
+            activeGoalCelebrationUsesFullMotion = activeGoalCelebrationUsesFullMotion,
+            onCelebrationFinished = { celebration ->
+                if (activeGoalCelebration == celebration) activeGoalCelebration = null
+            },
+            onProgressPositioned = { dailyProgressOrigin = it }
+        )
+    }
+    val quickAddContent: @Composable (Modifier) -> Unit = { contentModifier ->
+        QuickAddSection(
+            modifier = contentModifier,
+            presets = presets,
+            carouselState = carouselState,
+            userProfile = userProfile,
+            selectedBeverage = selectedBeverage,
+            activeBeverages = activeBeverages,
+            useBeverageColors = themePreferences.useBeverageColors,
+            onBeverageChange = { beverage ->
+                selectedBeverage = beverage
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            },
+            onPresetClick = { preset ->
+                addWaterIntake(preset.volume, preset.name)
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            },
+            onPresetLongPress = { preset ->
+                presetToEdit = preset
+                showEditPresetSheet = true
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            },
+            onAddPreset = {
+                showAddPresetSheet = true
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            }
+        )
+    }
+    val recentEntriesContent: @Composable (Boolean, Dp) -> Unit = { showEmptyState, entryTonalElevation ->
+        HomeRecentEntriesSection(
+            entries = todayEntries,
+            userProfile = userProfile,
+            themePreferences = themePreferences,
+            showEmptyState = showEmptyState,
+            entryTonalElevation = entryTonalElevation,
+            onEdit = { entry ->
+                entryToEdit = entry
+                showEditDialog = true
+            },
+            onDelete = ::deleteWaterIntake
+        )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .pullToRefresh(
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (useTwoPaneLayout) {
+            AdaptiveHomeLayout(
+                windowAdaptiveInfo = windowAdaptiveInfo,
+                // TopEdgeEffect must stay outside the captured content to avoid a recursive draw.
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (edgeEffectStyle == EdgeEffect.BLURRED) {
+                            Modifier
+                                .backdropSource(backdropState)
+                                .background(MaterialTheme.colorScheme.background)
+                        } else {
+                            Modifier
+                        }
+                    ),
+                progressPane = {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        HomeRefreshContainer(
+                            state = pullToRefreshState,
+                            isRefreshing = isRefreshing,
+                            onRefresh = ::performManualSync,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(scrollState),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Spacer(modifier = Modifier.height(paddingValues.calculateTopPadding()))
+                                progressContent(Modifier)
+                                quickAddContent(Modifier.padding(top = 24.dp))
+                                Spacer(
+                                    modifier = Modifier.height(
+                                        paddingValues.calculateBottomPadding() + 24.dp
+                                    )
+                                )
+                            }
+                        }
+                    }
+                },
+                recentEntriesPane = {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 0.dp
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(recentEntriesScrollState)
+                        ) {
+                            Spacer(
+                                modifier = Modifier.height(
+                                    paddingValues.calculateTopPadding() + 24.dp
+                                )
+                            )
+                            recentEntriesContent(true, entryTonalElevation)
+                            Spacer(
+                                modifier = Modifier.height(
+                                    paddingValues.calculateBottomPadding() + 96.dp
+                                )
+                            )
+                        }
+                    }
+                }
+            )
+        } else {
+            HomeRefreshContainer(
                 state = pullToRefreshState,
                 isRefreshing = isRefreshing,
-                onRefresh = ::performManualSync
-            )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (edgeEffectStyle == EdgeEffect.BLURRED) {
-                        Modifier
-                            .backdropSource(backdropState)
-                            .background(MaterialTheme.colorScheme.background)
-                    } else {
-                        Modifier
-                    }
-                )
-                .verticalScroll(scrollState),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(modifier = Modifier.height(paddingValues.calculateTopPadding()))
-
-            // Daily Progress Section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onGloballyPositioned { coordinates ->
-                        dailyProgressOrigin = coordinates.boundsInRoot().center
-                    }
-                    .padding(top = 24.dp)
-                    .padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                onRefresh = ::performManualSync,
+                modifier = Modifier.fillMaxSize()
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    // Personal greeting
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = timeBasedGreeting() + " " + userProfile.name,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    // Hero title
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = stringResource(R.string.home_label_daily_progress),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.displaySmallEmphasized,
-                    )
-                }
-
-                val fadeSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
-                val scaleSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-                val sizeSpec = MaterialTheme.motionScheme.slowSpatialSpec<IntSize>()
-
-                AnimatedContent(
-                    targetState = activeGoalCelebration,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                    transitionSpec = {
-                        (fadeIn(fadeSpec) + scaleIn(scaleSpec, initialScale = 0.96f)) togetherWith
-                            (fadeOut(fadeSpec) + scaleOut(scaleSpec, targetScale = 0.98f)) using
-                            SizeTransform(clip = false) { _, _ ->
-                                sizeSpec
-                            }
-                    },
-                    label = "dailyGoalCelebration"
-                ) { celebration ->
-                    if (celebration != null) {
-                        GoalCelebrationContent(
-                            request = celebration,
-                            fullMotion = activeGoalCelebrationUsesFullMotion,
-                            onFinished = {
-                                if (activeGoalCelebration == celebration) {
-                                    activeGoalCelebration = null
-                                }
-                            }
-                        )
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                        // Progress amount display
-                        val progress = todayProgress
-                        if (progress != null) {
-                            Row(
-                                verticalAlignment = Alignment.Bottom
-                            ) {
-                                AnimatedNumber(
-                                    targetValue = progress.currentIntake,
-                                    formatValue = { value ->
-                                        VolumeUnitConverter.format(context, value.toDouble(), userProfile.volumeUnit)
-                                    },
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    animateEntry = false,
-                                    hapticsEnabled = true
-                                )
-                                Text(
-                                    text = " / ${VolumeUnitConverter.format(context, progress.dailyGoal, userProfile.volumeUnit)}",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        } else {
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(32.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.primaryContainer,
-                                stroke = WavyProgressIndicatorDefaults.circularIndicatorStroke,
-                                gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize
-                            )
-                        }
-
-                        // Wavy Progress Indicator
-                        LinearWavyProgressIndicator(
-                            modifier = Modifier
-                                .fillMaxWidth(0.5f)
-                                .scale(scaleX = 2f, scaleY = 2f)
-                                .padding(vertical = 16.dp),
-                            progress = { animatedProgress },
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.primaryContainer,
-                            stroke = WavyProgressIndicatorDefaults.linearIndicatorStroke,
-                            trackStroke = WavyProgressIndicatorDefaults.linearTrackStroke,
-                            gapSize = WavyProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
-                            amplitude = WavyProgressIndicatorDefaults.indicatorAmplitude,
-                            wavelength = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength,
-                            waveSpeed = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength
-                        )
-
-                        // Motivational message
-                        Text(
-                            text = getMotivationalMessage(
-                                todayProgress?.progress ?: 0f,
-                                userProfile,
-                                todayProgress?.isGoalAchieved ?: false
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        // Additional stats row
-                        if (todayStatistics.entryCount > 0) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AnimatedStatItem(
-                                    label = stringResource(R.string.home_label_entries),
-                                    targetValue = todayStatistics.entryCount.toDouble(),
-                                    formatValue = { it.toInt().toString() }
-                                )
-                                todayStatistics.firstIntakeTime?.let { timestamp ->
-                                    val firstIntakeTime = Instant.ofEpochMilli(timestamp)
-                                        .atZone(ZoneId.systemDefault())
-                                        .toLocalTime()
-                                    AnimatedStatItem(
-                                        label = stringResource(R.string.home_label_first_intake),
-                                        targetValue = (firstIntakeTime.hour * 60 + firstIntakeTime.minute).toDouble(),
-                                        formatValue = { minutes ->
-                                            DateTimeFormatters.formatTime(
-                                                context,
-                                                LocalTime.of(
-                                                    (minutes.toInt() / 60).coerceIn(0, 23),
-                                                    (minutes.toInt() % 60).coerceIn(0, 59)
-                                                ),
-                                                themePreferences.timeFormat
-                                            )
-                                        }
-                                    )
-                        }
-                        if (todayStatistics.entryCount > 1) {
-                            todayStatistics.lastIntakeTime?.let { timestamp ->
-                                val latestIntakeTime = Instant.ofEpochMilli(timestamp)
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalTime()
-                                AnimatedStatItem(
-                                    label = stringResource(R.string.home_label_latest_intake),
-                                    targetValue = (latestIntakeTime.hour * 60 + latestIntakeTime.minute).toDouble(),
-                                    formatValue = { minutes ->
-                                        DateTimeFormatters.formatTime(
-                                            context,
-                                            LocalTime.of(
-                                                (minutes.toInt() / 60).coerceIn(0, 23),
-                                                (minutes.toInt() % 60).coerceIn(0, 59)
-                                            ),
-                                            themePreferences.timeFormat
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                        // Suspended reminder indicator
-                        if (isSuspended) {
-                            SuspendedReminderIndicator(modifier = Modifier.padding(top = 8.dp))
-                        }
-                        }
-                    }
-                }
-            }
-
-            Card (
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(top = 24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                shape = MaterialTheme.shapes.extraLargeIncreased
-            ){
-                // +1 for the "Add" button at the end
-                val carouselItemCount = presets.size + 1
-                val carouselState = rememberCarouselState { carouselItemCount }
-
-                Column(
+                    // Capture content only; the top blur effect is deliberately outside this source.
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
-                        .padding(horizontal = 16.dp)
-                        .animateContentSize()
-                        .graphicsLayer(clip = false),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .fillMaxSize()
+                        .then(
+                            if (edgeEffectStyle == EdgeEffect.BLURRED) {
+                                Modifier
+                                    .backdropSource(backdropState)
+                                    .background(MaterialTheme.colorScheme.background)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Beverage Selection Section
-                    BeverageSelectionSection(
-                        selectedBeverage = selectedBeverage,
-                        onBeverageChange = { beverage ->
-                            selectedBeverage = beverage
-                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        },
-                        beverages = activeBeverages,
-                        useBeverageColors = themePreferences.useBeverageColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Spacer(modifier = Modifier.height(paddingValues.calculateTopPadding()))
+                    progressContent(Modifier)
 
-                    HorizontalUncontainedCarousel(
-                        state = carouselState,
+                    Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(155.dp),
-                        itemWidth = 150.dp,
-                        itemSpacing = 8.dp,
-                    ) { index ->
-                        if (index < presets.size) {
-                            val preset = presets[index]
-                            CarouselWaterCard(
-                                preset = preset,
-                                userProfile = userProfile,
-                                selectedBeverageKey = selectedBeverage.storageKey,
-                                useBeverageColors = themePreferences.useBeverageColors,
-                                onClick = {
-                                    addWaterIntake(preset.volume, preset.name)
-                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                },
-                                onLongPress = {
-                                    presetToEdit = preset
-                                    showEditPresetSheet = true
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                },
-                                modifier = Modifier
-                                    .height(150.dp)
-                                    .maskClip(SquircleShape())
-                            )
-                        } else {
-                            // Add button at the end
-                            AddContainerCard(
-                                selectedBeverageKey = selectedBeverage.storageKey,
-                                useBeverageColors = themePreferences.useBeverageColors,
-                                onClick = {
-                                    showAddPresetSheet = true
-                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                },
-                                modifier = Modifier
-                                    .height(150.dp)
-                                    .maskClip(SquircleShape())
-                            )
-                        }
+                            .fillMaxHeight()
+                            .padding(top = 24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
+                        shape = MaterialTheme.shapes.extraLargeIncreased
+                    ) {
+                        quickAddContent(Modifier)
+                        recentEntriesContent(false, entryTonalElevation)
                     }
 
-                    // Effective hydration info for non-water beverages
-                    EffectiveHydrationInfoCard(
-                        selectedBeverage = selectedBeverage,
-                        beverages = activeBeverages,
-                        useBeverageColors = themePreferences.useBeverageColors,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))
                 }
-
-                // Recent Entries Section
-                DailyEntriesSection(
-                    entries = todayEntries,
-                    userProfile = userProfile,
-                    themePreferences = themePreferences,
-                    tonalElevation = 0.dp,
-                    onEdit = { entry ->
-                        entryToEdit = entry
-                        showEditDialog = true
-                    },
-                    onDelete = { entryToDelete ->
-                        deleteWaterIntake(entryToDelete)
-                    }
-                )
             }
-
-            Spacer(modifier = Modifier.height(paddingValues.calculateBottomPadding()))
         }
 
         TopEdgeEffect(
@@ -740,15 +628,6 @@ fun HomeScreen(
             backdropState = backdropState,
             modifier = Modifier.align(Alignment.TopCenter)
         )
-
-        Box(
-            modifier = Modifier.align(Alignment.TopCenter).graphicsLayer {
-                scaleX = scaleFraction()
-                scaleY = scaleFraction()
-            }
-        ) {
-            PullToRefreshDefaults.LoadingIndicator(state= pullToRefreshState, isRefreshing = isRefreshing)
-        }
     }
 
     // Custom Water Entry Dialogue
@@ -842,6 +721,378 @@ fun HomeScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun DailyProgressSection(
+    modifier: Modifier = Modifier,
+    userProfile: UserProfile,
+    themePreferences: ThemePreferences,
+    todayProgress: WaterProgress?,
+    todayStatistics: TodayStatistics,
+    animatedProgress: Float,
+    isSuspended: Boolean,
+    activeGoalCelebration: GoalCelebrationRequest?,
+    activeGoalCelebrationUsesFullMotion: Boolean,
+    onCelebrationFinished: (GoalCelebrationRequest) -> Unit,
+    onProgressPositioned: (Offset) -> Unit
+) {
+    val context = LocalContext.current
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                onProgressPositioned(coordinates.boundsInRoot().center)
+            }
+            .padding(top = 24.dp)
+            .padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                modifier = Modifier.fillMaxWidth(),
+                text = timeBasedGreeting() + " " + userProfile.name,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.home_label_daily_progress),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.displaySmallEmphasized
+            )
+        }
+
+        val fadeSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+        val scaleSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+        val sizeSpec = MaterialTheme.motionScheme.slowSpatialSpec<IntSize>()
+
+        AnimatedContent(
+            targetState = activeGoalCelebration,
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+            transitionSpec = {
+                (fadeIn(fadeSpec) + scaleIn(scaleSpec, initialScale = 0.96f)) togetherWith
+                    (fadeOut(fadeSpec) + scaleOut(scaleSpec, targetScale = 0.98f)) using
+                    SizeTransform(clip = false) { _, _ -> sizeSpec }
+            },
+            label = "dailyGoalCelebration"
+        ) { celebration ->
+            if (celebration != null) {
+                GoalCelebrationContent(
+                    request = celebration,
+                    fullMotion = activeGoalCelebrationUsesFullMotion,
+                    onFinished = { onCelebrationFinished(celebration) }
+                )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    if (todayProgress != null) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            AnimatedNumber(
+                                targetValue = todayProgress.currentIntake,
+                                formatValue = { value ->
+                                    VolumeUnitConverter.format(
+                                        context,
+                                        value.toDouble(),
+                                        userProfile.volumeUnit
+                                    )
+                                },
+                                style = MaterialTheme.typography.headlineMedium,
+                                animateEntry = false,
+                                hapticsEnabled = true
+                            )
+                            Text(
+                                text = " / ${VolumeUnitConverter.format(
+                                    context,
+                                    todayProgress.dailyGoal,
+                                    userProfile.volumeUnit
+                                )}",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    } else {
+                        CircularWavyProgressIndicator(
+                            modifier = Modifier.size(32.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primaryContainer,
+                            stroke = WavyProgressIndicatorDefaults.circularIndicatorStroke,
+                            gapSize = WavyProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+                        )
+                    }
+
+                    LinearWavyProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth(0.5f)
+                            .scale(scaleX = 2f, scaleY = 2f)
+                            .padding(vertical = 16.dp),
+                        progress = { animatedProgress },
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primaryContainer,
+                        stroke = WavyProgressIndicatorDefaults.linearIndicatorStroke,
+                        trackStroke = WavyProgressIndicatorDefaults.linearTrackStroke,
+                        gapSize = WavyProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
+                        amplitude = WavyProgressIndicatorDefaults.indicatorAmplitude,
+                        wavelength = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength,
+                        waveSpeed = WavyProgressIndicatorDefaults.LinearIndeterminateWavelength
+                    )
+
+                    Text(
+                        text = getMotivationalMessage(
+                            todayProgress?.progress ?: 0f,
+                            userProfile,
+                            todayProgress?.isGoalAchieved ?: false
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (todayStatistics.entryCount > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AnimatedStatItem(
+                                label = stringResource(R.string.home_label_entries),
+                                targetValue = todayStatistics.entryCount.toDouble(),
+                                formatValue = { it.toInt().toString() }
+                            )
+                            todayStatistics.firstIntakeTime?.let { timestamp ->
+                                val firstIntakeTime = Instant.ofEpochMilli(timestamp)
+                                    .atZone(ZoneId.systemDefault())
+                                    .toLocalTime()
+                                AnimatedStatItem(
+                                    label = stringResource(R.string.home_label_first_intake),
+                                    targetValue = (
+                                        firstIntakeTime.hour * 60 + firstIntakeTime.minute
+                                        ).toDouble(),
+                                    formatValue = { minutes ->
+                                        DateTimeFormatters.formatTime(
+                                            context,
+                                            LocalTime.of(
+                                                (minutes.toInt() / 60).coerceIn(0, 23),
+                                                (minutes.toInt() % 60).coerceIn(0, 59)
+                                            ),
+                                            themePreferences.timeFormat
+                                        )
+                                    }
+                                )
+                            }
+                            if (todayStatistics.entryCount > 1) {
+                                todayStatistics.lastIntakeTime?.let { timestamp ->
+                                    val latestIntakeTime = Instant.ofEpochMilli(timestamp)
+                                        .atZone(ZoneId.systemDefault())
+                                        .toLocalTime()
+                                    AnimatedStatItem(
+                                        label = stringResource(R.string.home_label_latest_intake),
+                                        targetValue = (
+                                            latestIntakeTime.hour * 60 + latestIntakeTime.minute
+                                            ).toDouble(),
+                                        formatValue = { minutes ->
+                                            DateTimeFormatters.formatTime(
+                                                context,
+                                                LocalTime.of(
+                                                    (minutes.toInt() / 60).coerceIn(0, 23),
+                                                    (minutes.toInt() % 60).coerceIn(0, 59)
+                                                ),
+                                                themePreferences.timeFormat
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (isSuspended) {
+                        SuspendedReminderIndicator(modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickAddSection(
+    modifier: Modifier = Modifier,
+    presets: List<ContainerPreset>,
+    carouselState: CarouselState,
+    userProfile: UserProfile,
+    selectedBeverage: BeverageOption,
+    activeBeverages: List<BeverageOption>,
+    useBeverageColors: Boolean,
+    onBeverageChange: (BeverageOption) -> Unit,
+    onPresetClick: (ContainerPreset) -> Unit,
+    onPresetLongPress: (ContainerPreset) -> Unit,
+    onAddPreset: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .padding(horizontal = 16.dp)
+            .animateContentSize()
+            .graphicsLayer(clip = false),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        BeverageSelectionSection(
+            selectedBeverage = selectedBeverage,
+            onBeverageChange = onBeverageChange,
+            beverages = activeBeverages,
+            useBeverageColors = useBeverageColors,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        HorizontalUncontainedCarousel(
+            state = carouselState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(155.dp),
+            itemWidth = 150.dp,
+            itemSpacing = 8.dp
+        ) { index ->
+            if (index < presets.size) {
+                val preset = presets[index]
+                CarouselWaterCard(
+                    preset = preset,
+                    userProfile = userProfile,
+                    selectedBeverageKey = selectedBeverage.storageKey,
+                    useBeverageColors = useBeverageColors,
+                    onClick = { onPresetClick(preset) },
+                    onLongPress = { onPresetLongPress(preset) },
+                    modifier = Modifier
+                        .height(150.dp)
+                        .maskClip(SquircleShape())
+                )
+            } else {
+                AddContainerCard(
+                    selectedBeverageKey = selectedBeverage.storageKey,
+                    useBeverageColors = useBeverageColors,
+                    onClick = onAddPreset,
+                    modifier = Modifier
+                        .height(150.dp)
+                        .maskClip(SquircleShape())
+                )
+            }
+        }
+
+        EffectiveHydrationInfoCard(
+            selectedBeverage = selectedBeverage,
+            beverages = activeBeverages,
+            useBeverageColors = useBeverageColors,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun HomeRecentEntriesSection(
+    entries: List<WaterIntakeEntry>,
+    userProfile: UserProfile,
+    themePreferences: ThemePreferences,
+    showEmptyState: Boolean,
+    entryTonalElevation: Dp,
+    onEdit: (WaterIntakeEntry) -> Unit,
+    onDelete: (WaterIntakeEntry) -> Unit
+) {
+    if (entries.isEmpty()) {
+        if (showEmptyState) RecentEntriesEmptyState()
+        return
+    }
+
+    DailyEntriesSection(
+        modifier = Modifier.fillMaxWidth(),
+        entries = entries,
+        userProfile = userProfile,
+        themePreferences = themePreferences,
+        tonalElevation = entryTonalElevation,
+        onEdit = onEdit,
+        onDelete = onDelete
+    )
+}
+
+@Composable
+private fun RecentEntriesEmptyState(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            text = stringResource(R.string.home_section_recent_entries),
+            style = MaterialTheme.typography.titleLargeEmphasized
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp, vertical = 64.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.WaterDrop,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(40.dp)
+            )
+            Text(
+                text = stringResource(R.string.home_recent_entries_empty_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.home_recent_entries_empty_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeRefreshContainer(
+    state: PullToRefreshState,
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val scaleFraction = {
+        if (isRefreshing) 1f
+        else LinearOutSlowInEasing.transform(state.distanceFraction).coerceIn(0f, 1f)
+    }
+
+    Box(
+        modifier = modifier.pullToRefresh(
+            state = state,
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh
+        )
+    ) {
+        content()
+        Box(
+            modifier = Modifier.align(Alignment.TopCenter).graphicsLayer {
+                scaleX = scaleFraction()
+                scaleY = scaleFraction()
+            }
+        ) {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = state,
+                isRefreshing = isRefreshing
+            )
+        }
     }
 }
 
@@ -1439,6 +1690,7 @@ private fun SuspendedReminderIndicatorPreview() {
     }
 }
 
+@PreviewScreenSizes
 @Preview(showBackground = true, name = "Home Screen")
 @Composable
 private fun HomeScreenPreview() {

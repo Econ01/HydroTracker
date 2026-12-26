@@ -278,6 +278,8 @@
     <string name="settings_developer_desc">Outils de débogage et tests</string>
     <string name="screen_data_management_title">Gestion des Données</string>
     <string name="settings_data_management_desc">Exporter, importer et supprimer vos données</string>
+    <string name="settings_detail_placeholder_title">Sélectionnez un paramètre</string>
+    <string name="settings_detail_placeholder_description">Choisissez une catégorie dans la liste pour afficher ses options.</string>
     <!-- ============================================================================
          Settings — Appearance
          ============================================================================ -->
@@ -808,6 +810,8 @@
     <string name="home_label_latest_intake">Dernière</string>
     <string name="home_reminders_paused_hint">Pause des rappels jusqu\'à demain</string>
     <string name="home_section_recent_entries">Entrées récentes</string>
+    <string name="home_recent_entries_empty_title">Aucune entrée pour le moment</string>
+    <string name="home_recent_entries_empty_description">Vos boissons d’aujourd’hui apparaîtront ici.</string>
     <!-- Dialogue titles -->
     <string name="home_dialog_add_custom_amount">Ajouter une Quantité Personnalisée</string>
     <string name="home_dialog_edit_entry_title">Modifier l\'Entrée d\'Eau</string>
@@ -901,6 +905,9 @@
     <string name="history_empty_year">Aucune donnée disponible pour cette année</string>
     <string name="history_empty_generic">Aucune donnée disponible</string>
     <string name="history_select_day_hint">Appuie sur un jour sur le graphique pour voir ses entrées</string>
+    <string name="history_yearly_day_details_hint">Les détails du jour sont disponibles dans les vues hebdomadaire et mensuelle.</string>
+    <string name="history_no_entries_for_day_title">Aucune entrée pour ce jour</string>
+    <string name="history_no_entries_for_day_description">Utilisez le bouton d’ajout pour enregistrer une boisson pour ce jour.</string>
     <!-- ============================================================================
          Statistics
          All-time insights shown on the dedicated Statistics tab.

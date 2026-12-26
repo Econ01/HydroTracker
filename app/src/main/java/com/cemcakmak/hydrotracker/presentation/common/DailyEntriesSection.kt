@@ -1,3 +1,23 @@
+/*
+ *
+ *  * HydroTracker - A modern and private water intake tracking application
+ *  * Copyright (c) 2026 Ali Cem Çakmak
+ *
+ *  * This program is free software: you can redistribute it and/or modify
+ *  * it under the terms of the GNU General Public License as published by
+ *  * the Free Software Foundation, either version 3 of the License, or
+ *  * (at your option) any later version.
+ *
+ *  * This program is distributed in the hope that it will be useful,
+ *  * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  * GNU General Public License for more details.
+ *
+ *  * You should have received a copy of the GNU General Public License
+ *  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
 package com.cemcakmak.hydrotracker.presentation.common
 
 import androidx.compose.animation.AnimatedVisibility
@@ -6,7 +26,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +41,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +106,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param onDelete Called when the user confirms deletion of an entry.
  * @param title Optional section title. Defaults to the "Recent entries" label.
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DailyEntriesSection(
     modifier: Modifier = Modifier,
@@ -140,7 +157,7 @@ fun DailyEntriesSection(
     }
 
     Column(
-        modifier = Modifier.padding(horizontal = 16.dp)
+        modifier = modifier.padding(horizontal = 16.dp)
     ) {
         Text(
             modifier = Modifier.padding(vertical = 16.dp),
@@ -241,7 +258,6 @@ fun DailyEntriesSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun DailyGroupCard(
     index: Int,
@@ -265,7 +281,6 @@ internal fun DailyGroupCard(
 /**
  * A single daily intake row. Swipe actions are provided by [DailyEntriesSection].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DailyEntryItem(
     entry: WaterIntakeEntry,
@@ -297,7 +312,9 @@ fun DailyEntryItem(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(16.dp),
+        // Let DailyGroupCard own the background and tonal elevation without an inner surface mask.
+        color = Color.Transparent
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically

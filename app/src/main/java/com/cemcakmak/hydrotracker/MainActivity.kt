@@ -1,3 +1,23 @@
+/*
+ *
+ *  * HydroTracker - A modern and private water intake tracking application
+ *  * Copyright (c) 2026 Ali Cem Çakmak
+ *
+ *  * This program is free software: you can redistribute it and/or modify
+ *  * it under the terms of the GNU General Public License as published by
+ *  * the Free Software Foundation, either version 3 of the License, or
+ *  * (at your option) any later version.
+ *
+ *  * This program is distributed in the hope that it will be useful,
+ *  * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  * GNU General Public License for more details.
+ *
+ *  * You should have received a copy of the GNU General Public License
+ *  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ */
+
 package com.cemcakmak.hydrotracker
 
 import android.app.Application
@@ -17,8 +37,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +64,7 @@ import androidx.core.view.WindowCompat
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
@@ -102,6 +128,13 @@ import com.cemcakmak.hydrotracker.presentation.settings.LicensesScreen
 import com.cemcakmak.hydrotracker.presentation.settings.SupportDevelopmentScreen
 import com.cemcakmak.hydrotracker.presentation.settings.WidgetQuickAddScreen
 import com.cemcakmak.hydrotracker.presentation.settings.WidgetSettingsScreen
+import com.cemcakmak.hydrotracker.presentation.settings.LocalSettingsRootDetail
+import com.cemcakmak.hydrotracker.presentation.settings.SettingsDetailPlaceholder
+import com.cemcakmak.hydrotracker.presentation.settings.isRootSettingsDetail
+import com.cemcakmak.hydrotracker.presentation.settings.rememberSettingsListDetailSceneStrategy
+import com.cemcakmak.hydrotracker.presentation.settings.settingsBackStackAfterCategorySelection
+import com.cemcakmak.hydrotracker.presentation.settings.settingsDetailPaneMetadata
+import com.cemcakmak.hydrotracker.presentation.settings.settingsListPaneMetadata
 import com.cemcakmak.hydrotracker.presentation.settings.profile.ProfileSettingsScreen
 import com.cemcakmak.hydrotracker.presentation.settings.profile.crop.CropProfileImageScreen
 import com.cemcakmak.hydrotracker.presentation.common.dialogs.CustomWaterDialog
@@ -116,12 +149,10 @@ import androidx.core.net.toUri
 // Navigation animation tuning
 internal const val TAB_SWITCH_DURATION = 400
 
-private val TOP_LEVEL_TAB_KEYS: Set<NavigationRoutes> = setOf(
-    NavigationRoutes.Home,
-    NavigationRoutes.History,
-    NavigationRoutes.Statistics,
-    NavigationRoutes.Settings,
-)
+private const val TAB_ROUTE_METADATA = "hydrotracker.top_level_tab"
+
+private fun tabRouteMetadata(route: NavigationRoutes): Map<String, Any> =
+    mapOf(TAB_ROUTE_METADATA to route)
 
 class MainActivity : ComponentActivity() {
     private lateinit var userRepository: UserRepository
@@ -361,6 +392,7 @@ class MainActivity : ComponentActivity() {
 
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun HydroTrackerApp(
     userRepository: UserRepository,
@@ -459,6 +491,7 @@ fun HydroTrackerApp(
                 NavigationRoutes.Home else NavigationRoutes.Onboarding
             val backStack = rememberNavBackStack(startKey)
             val currentKey = backStack.lastOrNull() as? NavigationRoutes ?: startKey
+            val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
 
             // Shared onboarding ViewModel so the cropper can update it.
             val onboardingViewModel: OnboardingViewModel = viewModel(
@@ -564,45 +597,72 @@ fun HydroTrackerApp(
                 onAddContainerClick = { showAddContainerSheet = true },
                 onTabSwitch = { wasPop = false },
                 autoHideNavBar = themePreferences.autoHideNavBar,
-                navBarLabelMode = themePreferences.navBarLabelMode
+                navBarLabelMode = themePreferences.navBarLabelMode,
+                windowAdaptiveInfo = windowAdaptiveInfo
             ) { paddingValues ->
                 val popBackStack = {
                     wasPop = true
                     if (backStack.size > 1) backStack.removeLastOrNull()
                 }
 
+                val useVerticalTabTransitions = shouldUseCollapsedNavigationRail(
+                    windowAdaptiveInfo.windowSizeClass
+                )
+
+                val isSettingsDualPane = shouldUseTwoPaneLayout(
+                    windowAdaptiveInfo.windowSizeClass
+                )
+                val settingsSceneStrategy = rememberSettingsListDetailSceneStrategy<NavKey>(
+                    directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(
+                        windowAdaptiveInfo
+                    )
+                )
+
                 SharedTransitionLayout {
+                    CompositionLocalProvider(
+                        LocalSettingsRootDetail provides currentKey.isRootSettingsDetail()
+                    ) {
                     NavDisplay(
                         backStack = backStack,
+                        // Settings keeps one scene identity while its detail content changes.
+                        sceneStrategies = listOf(settingsSceneStrategy),
                     onBack = popBackStack,
                     transitionSpec = {
-                        // We have to get explicitly string. Nav3 converts NavigationRoutes data objects into
-                        // plain text strings when managing the backstack. Therefore, we have to compare str to str
-                        // otherwise isTabSwitch logic will return null
-                        val rawInit = initialState.entries.firstOrNull()?.contentKey?.toString()
-                        val rawTarget = targetState.entries.firstOrNull()?.contentKey?.toString()
-
-                        // Reverse map the strings back to actual NavigationRoutes objects
-                        val initialRoute = TOP_LEVEL_TAB_KEYS.find { it.toString() == rawInit }
-                        val targetRoute = TOP_LEVEL_TAB_KEYS.find { it.toString() == rawTarget }
-
-                        // If both routes were successfully found in TOP_LEVEL_TAB_KEYS, it is a valid tab switch
-                        val isTabSwitch = initialState.entries.size == 1 && targetState.entries.size == 1 &&
-                                initialRoute != null && targetRoute != null
+                        // Tab entries carry their typed route in metadata; contentKey strings are not routes.
+                        val initialRoute = initialState.entries.firstOrNull()
+                            ?.metadata?.get(TAB_ROUTE_METADATA) as? NavigationRoutes
+                        val targetRoute = targetState.entries.firstOrNull()
+                            ?.metadata?.get(TAB_ROUTE_METADATA) as? NavigationRoutes
+                        val direction = tabTransitionDirection(initialRoute, targetRoute)
+                        // Adaptive scenes may contain a list and detail while switching tabs.
+                        // Same-route scene changes are detail navigation, not tab switches.
+                        val isTabSwitch = direction != null && direction != 0
 
                         if (isTabSwitch) {
-                            // Determine tab orders for the target and destination tabs
-                            val fromIndex = NavigationItem.entries.indexOfFirst { it.key == initialRoute }
-                            val toIndex = NavigationItem.entries.indexOfFirst { it.key == targetRoute }
-                            val goingForward = toIndex > fromIndex
+                            val goingForward = direction == 1
+
+                            val targetContentEnter = if (useVerticalTabTransitions) {
+                                slideInVertically(tween(TAB_SWITCH_DURATION)) {
+                                    if (goingForward) it else -it
+                                }
+                            } else {
+                                slideInHorizontally(tween(TAB_SWITCH_DURATION)) {
+                                    if (goingForward) it else -it
+                                }
+                            }
+                            val initialContentExit = if (useVerticalTabTransitions) {
+                                slideOutVertically(tween(TAB_SWITCH_DURATION)) {
+                                    if (goingForward) -it else it
+                                }
+                            } else {
+                                slideOutHorizontally(tween(TAB_SWITCH_DURATION)) {
+                                    if (goingForward) -it else it
+                                }
+                            }
 
                             ContentTransform(
-                                targetContentEnter = slideInHorizontally(tween(TAB_SWITCH_DURATION)) {
-                                    if (goingForward) it else -it
-                                } + fadeIn(),
-                                initialContentExit = slideOutHorizontally(tween(TAB_SWITCH_DURATION)) {
-                                    if (goingForward) -it else it
-                                } + fadeOut(),
+                                targetContentEnter = targetContentEnter + fadeIn(),
+                                initialContentExit = initialContentExit + fadeOut(),
                             )
                         } else {
                             ContentTransform(
@@ -656,7 +716,9 @@ fun HydroTrackerApp(
                             )
                         }
 
-                        entry<NavigationRoutes.Home> {
+                        entry<NavigationRoutes.Home>(
+                            metadata = tabRouteMetadata(NavigationRoutes.Home)
+                        ) {
                             userProfile?.let { profile ->
                                 HomeScreen(
                                     userProfile = profile,
@@ -665,6 +727,7 @@ fun HydroTrackerApp(
                                     containerPresetRepository = containerPresetRepository,
                                     activeBeverages = activeBeverages,
                                     paddingValues = paddingValues,
+                                    windowAdaptiveInfo = windowAdaptiveInfo,
                                     showCustomDialog = homeShowCustomDialog,
                                     onCustomDialogChange = { homeShowCustomDialog = it },
                                     onCheckForUpdates = { updateRepository.checkForUpdates() },
@@ -690,7 +753,9 @@ fun HydroTrackerApp(
                             } ?: LoadingScreen()
                         }
 
-                        entry<NavigationRoutes.History> {
+                        entry<NavigationRoutes.History>(
+                            metadata = tabRouteMetadata(NavigationRoutes.History)
+                        ) {
                             HistoryScreen(
                                 uiState = historyUiState,
                                 themePreferences = themePreferences,
@@ -710,24 +775,41 @@ fun HydroTrackerApp(
                                     coroutineScope.launch {
                                         waterIntakeRepository.deleteWaterIntake(entry)
                                     }
-                                }
+                                },
+                                windowAdaptiveInfo = windowAdaptiveInfo
                             )
                         }
 
-                        entry<NavigationRoutes.Statistics> {
+                        entry<NavigationRoutes.Statistics>(
+                            metadata = tabRouteMetadata(NavigationRoutes.Statistics)
+                        ) {
                             StatisticsScreen(
                                 uiState = statisticsUiState,
                                 themePreferences = themePreferences,
                                 userProfile = userProfile,
                                 activeBeverages = activeBeverages,
-                                paddingValues = paddingValues
+                                paddingValues = paddingValues,
+                                windowAdaptiveInfo = windowAdaptiveInfo
                             )
                         }
 
-                        entry<NavigationRoutes.Settings> {
+                        entry<NavigationRoutes.Settings>(
+                            metadata = tabRouteMetadata(NavigationRoutes.Settings) +
+                                settingsListPaneMetadata(
+                                    detailPlaceholder = { SettingsDetailPlaceholder() }
+                                )
+                        ) {
                             CompositionLocalProvider(
-                                LocalSharedTransitionScope provides this@SharedTransitionLayout,
-                                LocalNavAnimatedVisibilityScope provides LocalNavAnimatedContentScope.current
+                                LocalSharedTransitionScope provides if (isSettingsDualPane) {
+                                    null
+                                } else {
+                                    this@SharedTransitionLayout
+                                },
+                                LocalNavAnimatedVisibilityScope provides if (isSettingsDualPane) {
+                                    null
+                                } else {
+                                    LocalNavAnimatedContentScope.current
+                                }
                             ) {
                                 SettingsHubScreen(
                                     userProfile = userProfile,
@@ -739,13 +821,18 @@ fun HydroTrackerApp(
                                     onNavigateTo = { key ->
                                         wasPop = true
                                         quickAddWasPop = false
-                                        backStack.add(key)
+                                        val updatedStack = settingsBackStackAfterCategorySelection(
+                                            currentStack = backStack.filterIsInstance<NavigationRoutes>(),
+                                            selectedRoute = key
+                                        )
+                                        backStack.clear()
+                                        updatedStack.forEach(backStack::add)
                                     }
                                 )
                             }
                         }
 
-                        entry<NavigationRoutes.SettingsAppearance> {
+                        entry<NavigationRoutes.SettingsAppearance>(metadata = settingsDetailPaneMetadata()) {
                             AppearanceScreen(
                                 themePreferences = themePreferences,
                                 wasPop = appearanceWasPop,
@@ -776,7 +863,7 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsWidget> {
+                        entry<NavigationRoutes.SettingsWidget>(metadata = settingsDetailPaneMetadata()) {
                             WidgetSettingsScreen(
                                 themePreferences = themePreferences,
                                 wasPop = widgetScreenWasPop,
@@ -795,7 +882,7 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsWidgetQuickAdd> {
+                        entry<NavigationRoutes.SettingsWidgetQuickAdd>(metadata = settingsDetailPaneMetadata()) {
                             WidgetQuickAddScreen(
                                 themePreferences = themePreferences,
                                 widgetPreferences = appPreferences?.widget ?: WidgetPreferences(),
@@ -813,7 +900,7 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsDisplay> {
+                        entry<NavigationRoutes.SettingsDisplay>(metadata = settingsDetailPaneMetadata()) {
                             DisplayLocaleScreen(
                                 themePreferences = themePreferences,
                                 wasPop = displayLocaleWasPop,
@@ -835,13 +922,13 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsLanguage> {
+                        entry<NavigationRoutes.SettingsLanguage>(metadata = settingsDetailPaneMetadata()) {
                             LanguageScreen(
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsHydration> {
+                        entry<NavigationRoutes.SettingsHydration>(metadata = settingsDetailPaneMetadata()) {
                             HydrationHealthScreen(
                                 userProfile = userProfile,
                                 userRepository = userRepository,
@@ -871,7 +958,7 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsContainers> {
+                        entry<NavigationRoutes.SettingsContainers>(metadata = settingsDetailPaneMetadata()) {
                             QuickAddCustomizationScreen(
                                 themePreferences = themePreferences,
                                 wasPop = quickAddWasPop,
@@ -886,7 +973,7 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsContainerPresets> {
+                        entry<NavigationRoutes.SettingsContainerPresets>(metadata = settingsDetailPaneMetadata()) {
                             ContainerPresetsScreen(
                                 themePreferences = themePreferences,
                                 containerPresetRepository = containerPresetRepository,
@@ -894,7 +981,7 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsBeverageTypes> {
+                        entry<NavigationRoutes.SettingsBeverageTypes>(metadata = settingsDetailPaneMetadata()) {
                             BeverageTypesEditScreen(
                                 themePreferences = themePreferences,
                                 userRepository = userRepository,
@@ -902,7 +989,7 @@ fun HydroTrackerApp(
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsNotifications> {
+                        entry<NavigationRoutes.SettingsNotifications>(metadata = settingsDetailPaneMetadata()) {
                             NotificationsScreen(
                                 wasPop = notificationsWasPop,
                                 onNavigateToReminderInterval = {
@@ -926,7 +1013,7 @@ fun HydroTrackerApp(
                                 updateRepository = updateRepository
                             )
                         }
-                        entry<NavigationRoutes.SettingsReminderInterval> {
+                        entry<NavigationRoutes.SettingsReminderInterval>(metadata = settingsDetailPaneMetadata()) {
                             ReminderIntervalScreen(
                                 userProfile = userProfile,
                                 themePreferences = themePreferences,
@@ -939,14 +1026,14 @@ fun HydroTrackerApp(
                                 }
                             )
                         }
-                        entry<NavigationRoutes.SettingsSupport> {
+                        entry<NavigationRoutes.SettingsSupport>(metadata = settingsDetailPaneMetadata()) {
                             SupportDevelopmentScreen(
                                 themePreferences = themePreferences,
                                 installSource = updateRepository.installSource,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsAbout> {
+                        entry<NavigationRoutes.SettingsAbout>(metadata = settingsDetailPaneMetadata()) {
                             AboutScreen(
                                 themePreferences = themePreferences,
                                 wasPop = aboutWasPop,
@@ -962,20 +1049,20 @@ fun HydroTrackerApp(
                                 }
                             )
                         }
-                        entry<NavigationRoutes.SettingsUpdates> {
+                        entry<NavigationRoutes.SettingsUpdates>(metadata = settingsDetailPaneMetadata()) {
                             UpdatesScreen(
                                 updateRepository = updateRepository,
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsLicenses> {
+                        entry<NavigationRoutes.SettingsLicenses>(metadata = settingsDetailPaneMetadata()) {
                             LicensesScreen(
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsDeveloper> {
+                        entry<NavigationRoutes.SettingsDeveloper>(metadata = settingsDetailPaneMetadata()) {
                             DeveloperOptionsScreen(
                                 themePreferences = themePreferences,
                                 wasPop = developerOptionsWasPop,
@@ -1014,39 +1101,39 @@ fun HydroTrackerApp(
                                 }
                             )
                         }
-                        entry<NavigationRoutes.SettingsDeveloperUpdates> {
+                        entry<NavigationRoutes.SettingsDeveloperUpdates>(metadata = settingsDetailPaneMetadata()) {
                             UpdateTestingScreen(
                                 updateRepository = updateRepository,
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsDeveloperHaptics> {
+                        entry<NavigationRoutes.SettingsDeveloperHaptics>(metadata = settingsDetailPaneMetadata()) {
                             HapticsTestScreen(
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsDeveloperHapticsLab> {
+                        entry<NavigationRoutes.SettingsDeveloperHapticsLab>(metadata = settingsDetailPaneMetadata()) {
                             HapticsLabScreen(
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsDeveloperMotion> {
+                        entry<NavigationRoutes.SettingsDeveloperMotion>(metadata = settingsDetailPaneMetadata()) {
                             AnimationMotionLabScreen(
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
-                        entry<NavigationRoutes.SettingsDeveloperRippleLab> {
+                        entry<NavigationRoutes.SettingsDeveloperRippleLab>(metadata = settingsDetailPaneMetadata()) {
                             LiquidRippleLabScreen(
                                 themePreferences = themePreferences,
                                 onNavigateBack = popBackStack
                             )
                         }
 
-                        entry<NavigationRoutes.SettingsDataManagement> {
+                        entry<NavigationRoutes.SettingsDataManagement>(metadata = settingsDetailPaneMetadata()) {
                             DataManagementScreen(
                                 waterIntakeRepository = waterIntakeRepository,
                                 containerPresetRepository = containerPresetRepository,
@@ -1057,10 +1144,18 @@ fun HydroTrackerApp(
                             )
                         }
 
-                        entry<NavigationRoutes.SettingsProfile> {
+                        entry<NavigationRoutes.SettingsProfile>(metadata = settingsDetailPaneMetadata()) {
                             CompositionLocalProvider(
-                                LocalSharedTransitionScope provides this@SharedTransitionLayout,
-                                LocalNavAnimatedVisibilityScope provides LocalNavAnimatedContentScope.current
+                                LocalSharedTransitionScope provides if (isSettingsDualPane) {
+                                    null
+                                } else {
+                                    this@SharedTransitionLayout
+                                },
+                                LocalNavAnimatedVisibilityScope provides if (isSettingsDualPane) {
+                                    null
+                                } else {
+                                    LocalNavAnimatedContentScope.current
+                                }
                             ) {
                                 userProfile?.let { profile ->
                                     val todayStatistics by waterIntakeRepository.getTodayStatistics().collectAsState(
@@ -1123,6 +1218,7 @@ fun HydroTrackerApp(
                         
                     }
                 )
+                    }
                 }
 
                 // FAB sheets / dialogues hosted at the scaffold level so they work from any tab.

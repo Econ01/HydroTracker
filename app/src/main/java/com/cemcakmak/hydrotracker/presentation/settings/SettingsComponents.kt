@@ -34,10 +34,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -68,6 +67,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -98,14 +99,63 @@ import com.cemcakmak.hydrotracker.presentation.common.effect.rememberBackdropBlu
 import com.cemcakmak.hydrotracker.presentation.common.groupCorners
 import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
 import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
+import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.ui.theme.LocalThemePreferences
+
+/** Content shown in the detail pane until the user selects a Settings category. */
+@Composable
+internal fun SettingsDetailPlaceholder(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(72.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.settings_filled),
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.settings_detail_placeholder_title),
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.settings_detail_placeholder_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 600, heightDp = 400)
+@Composable
+private fun SettingsDetailPlaceholderPreview() {
+    HydroTrackerTheme {
+        SettingsDetailPlaceholder()
+    }
+}
 
 /**
  * Shared UI building blocks for the settings sub-screens (Appearance, Display & Locale, …).
  * Kept here so every sub-screen uses the same scaffold, section headers and grouped-card list.
  */
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SettingsDetailScaffold(
     title: String,
@@ -117,6 +167,8 @@ internal fun SettingsDetailScaffold(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val haptics = LocalHapticFeedback.current
+    // Root details close their pane only while the wide list-detail scene is active.
+    val showCloseAction = LocalSettingsRootDetail.current && LocalSettingsInDetailPane.current
 
     val isPreview = LocalInspectionMode.current
     val animatedContentScope = if (isPreview) null else LocalNavAnimatedContentScope.current
@@ -191,8 +243,16 @@ internal fun SettingsDetailScaffold(
                             modifier = Modifier.size(width = buttonWidth, height = 40.dp)
                         ) {
                             Icon(
-                                imageVector = ImageVector.vectorResource(R.drawable.arrow_back_filled),
-                                contentDescription = stringResource(R.string.cd_back)
+                                imageVector = ImageVector.vectorResource(
+                                    if (showCloseAction) {
+                                        R.drawable.close_filled
+                                    } else {
+                                        R.drawable.arrow_back_filled
+                                    }
+                                ),
+                                contentDescription = stringResource(
+                                    if (showCloseAction) R.string.action_close else R.string.cd_back
+                                )
                             )
                         }
                     },
@@ -378,7 +438,6 @@ internal fun getShapeForIndex(
 }
 
 /** A grouped card whose selection animates to a primary-coloured pill. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SelectableOptionCard(
     index: Int,

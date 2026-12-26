@@ -1,0 +1,1 @@
+Added adaptive layouts for Home, History, Statistics and Settings on tablets and foldables. Settings now shows categories and options side by side on larger screens. Improved navigation, back gestures, daily entries, charts and beverage statistics across screen sizes. Updated translations.

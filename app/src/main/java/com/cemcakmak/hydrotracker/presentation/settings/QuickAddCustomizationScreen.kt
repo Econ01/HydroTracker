@@ -37,7 +37,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.EmojiFoodBeverage
 import androidx.compose.material.icons.filled.LocalDrink
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,7 +63,6 @@ import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickAddCustomizationScreen(
     themePreferences: ThemePreferences = ThemePreferences(),
@@ -74,7 +72,7 @@ fun QuickAddCustomizationScreen(
     onNavigateBack: () -> Unit = {}
 ) {
     val isPreview = LocalInspectionMode.current
-    val shouldApplyDepth = !isPreview && wasPop
+    val shouldApplyDepth = !isPreview && wasPop && !LocalSettingsInDetailPane.current
 
     val blur by if (shouldApplyDepth) {
         val animatedContentScope = LocalNavAnimatedContentScope.current

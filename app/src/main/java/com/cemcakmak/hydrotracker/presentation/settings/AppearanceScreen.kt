@@ -120,7 +120,7 @@ fun AppearanceScreen(
     var showEdgeEffectSheet by remember { mutableStateOf(false) }
 
     val isPreview = LocalInspectionMode.current
-    val shouldApplyDepth = !isPreview && wasPop
+    val shouldApplyDepth = !isPreview && wasPop && !LocalSettingsInDetailPane.current
 
     val blur by if (shouldApplyDepth) {
         val animatedContentScope = LocalNavAnimatedContentScope.current

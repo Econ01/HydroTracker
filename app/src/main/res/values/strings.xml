@@ -304,6 +304,8 @@
     <string name="settings_developer_desc">Debug tools and testing</string>
     <string name="screen_data_management_title">Data Management</string>
     <string name="settings_data_management_desc">Export, import and delete your data</string>
+    <string name="settings_detail_placeholder_title">Select a setting</string>
+    <string name="settings_detail_placeholder_description">Choose a category from the list to view its options.</string>
 
     <!-- ============================================================================
          Settings — Appearance
@@ -889,6 +891,8 @@
     <string name="home_label_latest_intake">Latest</string>
     <string name="home_reminders_paused_hint">Reminders paused until tomorrow</string>
     <string name="home_section_recent_entries">Recent Entries</string>
+    <string name="home_recent_entries_empty_title">No entries yet</string>
+    <string name="home_recent_entries_empty_description">Your drinks today will appear here.</string>
 
     <!-- Dialogue titles -->
     <string name="home_dialog_add_custom_amount">Add Custom Amount</string>
@@ -1007,6 +1011,9 @@
     <string name="history_empty_year">No data available for this year</string>
     <string name="history_empty_generic">No data available</string>
     <string name="history_select_day_hint">Tap a day on the chart to see its entries</string>
+    <string name="history_yearly_day_details_hint">Day details are available in Weekly and Monthly views.</string>
+    <string name="history_no_entries_for_day_title">No entries for this day</string>
+    <string name="history_no_entries_for_day_description">Use the add button to record a drink for this day.</string>
 
     <!-- ============================================================================
          Statistics
