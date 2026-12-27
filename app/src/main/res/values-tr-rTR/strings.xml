@@ -278,8 +278,8 @@
     <string name="settings_developer_desc">Hata ayıklama araçları ve test etme</string>
     <string name="screen_data_management_title">Veri Yönetimi</string>
     <string name="settings_data_management_desc">Verilerinizi dışa aktarın, içe aktarın ve silin</string>
-    <string name="settings_detail_placeholder_title">Bir ayar seçin</string>
-    <string name="settings_detail_placeholder_description">Seçeneklerini görüntülemek için listeden bir kategori seçin.</string>
+    <string name="settings_detail_placeholder_title">Select a setting</string>
+    <string name="settings_detail_placeholder_description">Choose a category from the list to view its options.</string>
     <!-- ============================================================================
          Settings — Appearance
          ============================================================================ -->
@@ -810,8 +810,8 @@
     <string name="home_label_latest_intake">Latest</string>
     <string name="home_reminders_paused_hint">Reminders paused until tomorrow</string>
     <string name="home_section_recent_entries">Recent Entries</string>
-    <string name="home_recent_entries_empty_title">Henüz kayıt yok</string>
-    <string name="home_recent_entries_empty_description">Bugünkü içecekleriniz burada görünecek.</string>
+    <string name="home_recent_entries_empty_title">No entries yet</string>
+    <string name="home_recent_entries_empty_description">Your drinks today will appear here.</string>
     <!-- Dialogue titles -->
     <string name="home_dialog_add_custom_amount">Add Custom Amount</string>
     <string name="home_dialog_edit_entry_title">Edit Water Entry</string>
@@ -905,9 +905,9 @@
     <string name="history_empty_year">No data available for this year</string>
     <string name="history_empty_generic">No data available</string>
     <string name="history_select_day_hint">Tap a day on the chart to see its entries</string>
-    <string name="history_yearly_day_details_hint">Gün ayrıntıları Haftalık ve Aylık görünümlerde kullanılabilir.</string>
-    <string name="history_no_entries_for_day_title">Bu gün için kayıt yok</string>
-    <string name="history_no_entries_for_day_description">Bu güne ait bir içecek kaydetmek için ekleme düğmesini kullanın.</string>
+    <string name="history_yearly_day_details_hint">Day details are available in Weekly and Monthly views.</string>
+    <string name="history_no_entries_for_day_title">No entries for this day</string>
+    <string name="history_no_entries_for_day_description">Use the add button to record a drink for this day.</string>
     <!-- ============================================================================
          Statistics
          All-time insights shown on the dedicated Statistics tab.
