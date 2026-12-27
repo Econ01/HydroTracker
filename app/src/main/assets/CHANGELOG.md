@@ -1,3 +1,8 @@
+[2.0.1]
+Changed
+- General stability and reliability improvements
+- Improved compatibility with newer Android versions
+
 [2.0]
 Added
 - Adaptive layouts for Home, History, Statistics and Settings on tablets and foldables

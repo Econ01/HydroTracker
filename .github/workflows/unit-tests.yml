@@ -109,7 +109,8 @@ jobs:
       - name: Run Compose UI tests on an emulator
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          # The runner passes this value directly to sdkmanager; use the exact minor SDK package.
+          api-level: 37.2
           arch: x86_64
           disable-linux-hw-accel: false
           script: ./gradlew connectedPlayDebugAndroidTest --stacktrace
