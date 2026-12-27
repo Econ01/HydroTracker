@@ -11,7 +11,9 @@
 #   ./scripts/release.sh --allow-dirty   Skip the clean-working-tree check
 #
 # The version is read from app/build.gradle.kts (versionName / versionCode),
-# which remains the single source of truth for releases.
+# which remains the single source of truth for releases. The script also verifies
+# the APKs' embedded VCS revisions and pins the tagging instructions to the exact
+# source commit, so later automation commits cannot change the release source.
 #
 # Output is colour-coded; set NO_COLOR=1 to disable colours.
 
@@ -109,6 +111,22 @@ else
     success "   [ok] Git: working tree is clean"
 fi
 
+RELEASE_COMMIT=$(git rev-parse --verify HEAD) \
+    || fail "Could not determine the release source commit"
+RELEASE_TAG="v$VERSION_NAME"
+TAG_EXISTS=0
+if EXISTING_TAG_COMMIT=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{}" 2>/dev/null); then
+    [[ "$EXISTING_TAG_COMMIT" == "$RELEASE_COMMIT" ]] \
+        || fail "$RELEASE_TAG already points to $EXISTING_TAG_COMMIT, not HEAD ($RELEASE_COMMIT)"
+    TAG_EXISTS=1
+    success "   [ok] Git: $RELEASE_TAG already targets $RELEASE_COMMIT"
+else
+    success "   [ok] Git: release source commit is $RELEASE_COMMIT"
+fi
+
+command -v unzip >/dev/null 2>&1 \
+    || fail "unzip not found — required to verify the APKs' embedded source revisions"
+
 # --- 4. The in-app changelog must already document this version ---------------
 
 grep -qE "^\[$VERSION_NAME\]" "$CHANGELOG_FILE" \
@@ -140,7 +158,32 @@ cp "$PLAY_AAB_SRC" "$PLAY_AAB_OUT"
 cp "$GITHUB_APK_SRC" "$GITHUB_APK_OUT"
 cp "$FDROID_APK_SRC" "$FDROID_APK_OUT"
 
-# --- 6. Verify both APK signatures and their upload-key fingerprints ------------
+# --- 6. Verify both APKs identify the exact source commit ----------------------
+
+VCS_INFO_ENTRY="META-INF/version-control-info.textproto"
+verify_apk_revision() {
+    local apk_path="$1"
+    local vcs_info
+    local embedded_revision
+
+    if ! vcs_info=$(unzip -p "$apk_path" "$VCS_INFO_ENTRY"); then
+        fail "Could not read $VCS_INFO_ENTRY from $apk_path"
+    fi
+
+    embedded_revision=$(printf '%s\n' "$vcs_info" \
+        | sed -nE 's/^[[:space:]]*revision: "([0-9a-f]+)"[[:space:]]*$/\1/p' | head -n 1)
+    [[ -n "$embedded_revision" ]] \
+        || fail "Could not read the embedded source revision from $apk_path"
+    [[ "$embedded_revision" == "$RELEASE_COMMIT" ]] \
+        || fail "Source revision mismatch in $apk_path: expected $RELEASE_COMMIT, found $embedded_revision"
+}
+
+verify_apk_revision "$GITHUB_APK_OUT"
+verify_apk_revision "$FDROID_APK_OUT"
+success "Verified the source revision on both APKs:"
+echo "   Commit: $RELEASE_COMMIT"
+
+# --- 7. Verify both APK signatures and their upload-key fingerprints ------------
 
 APKSIGNER="$(command -v apksigner || true)"
 if [[ -z "$APKSIGNER" ]]; then
@@ -187,10 +230,10 @@ else
     warn "apksigner not found — skipping signature verification for both APKs"
 fi
 
-# --- 7. Summary -----------------------------------------------------------------
+# --- 8. Summary -----------------------------------------------------------------
 
 echo ""
-success "Release $VERSION_NAME ($VERSION_CODE) built; nothing has been published:"
+success "Release $VERSION_NAME ($VERSION_CODE) built from $RELEASE_COMMIT; nothing has been published:"
 ls -lh "$PLAY_AAB_OUT" "$GITHUB_APK_OUT" "$FDROID_APK_OUT" \
     | awk '{print "   " $NF " (" $5 ")"}'
 if [[ -n "$CERT_SHA256" ]]; then
@@ -200,6 +243,11 @@ if [[ -n "$CERT_SHA256" ]]; then
 fi
 echo ""
 header "Manual next steps (not performed by this script):"
-echo "   1. Upload $PLAY_AAB_OUT to the Play Console"
-echo "   2. Attach all three artefacts in $DIST_DIR/ to GitHub release v$VERSION_NAME"
-echo "   3. Tag the release: git tag v$VERSION_NAME && git push origin v$VERSION_NAME"
+if [[ "$TAG_EXISTS" -eq 1 ]]; then
+    echo "   1. Push the existing $RELEASE_TAG tag: git push origin $RELEASE_TAG"
+else
+    echo "   1. Tag the exact source commit and push it:"
+    echo "      git tag $RELEASE_TAG $RELEASE_COMMIT && git push origin $RELEASE_TAG"
+fi
+echo "   2. Create the GitHub release from the existing $RELEASE_TAG tag and attach all three artefacts in $DIST_DIR/"
+echo "   3. Upload $PLAY_AAB_OUT to the Play Console"

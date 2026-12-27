@@ -17,8 +17,8 @@ if (localPropertiesFile.exists()) {
 
 // Optional build-only overrides used by the local update-test APK generator. Release defaults
 // remain unchanged unless these properties are explicitly supplied on the Gradle command line.
-val configuredVersionCode = (findProperty("hydroVersionCode") as String?)?.toIntOrNull() ?: 43
-val configuredVersionName = findProperty("hydroVersionName") as String? ?: "2.0"
+val configuredVersionCode = (findProperty("hydroVersionCode") as String?)?.toIntOrNull() ?: 44
+val configuredVersionName = findProperty("hydroVersionName") as String? ?: "2.0.1"
 val configuredDebugApplicationIdSuffix = findProperty("hydroApplicationIdSuffix") as String? ?: ".debug"
 
 android {
