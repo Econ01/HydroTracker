@@ -294,6 +294,8 @@
     <string name="appearance_autohide_title">滚动时隐藏</string>
     <string name="appearance_autohide_desc">滚动页面时自动隐藏</string>
     <string name="appearance_labels_title">标签</string>
+    <string name="appearance_nav_style_title">样式</string>
+    <string name="appearance_nav_color_title">颜色</string>
     <string name="appearance_home_header">主屏</string>
     <string name="appearance_feedback_header">交互 &amp; 反馈</string>
     <string name="appearance_haptics_title">振动反馈</string>
@@ -545,6 +547,10 @@
     <string name="navbar_label_always">总是显示</string>
     <string name="navbar_label_selected">仅选中的</string>
     <string name="navbar_label_none">关闭</string>
+    <string name="navbar_color_standard">标准</string>
+    <string name="navbar_color_vibrant">鲜艳</string>
+    <string name="navbar_style_classic">经典</string>
+    <string name="navbar_style_floating">悬浮</string>
     <!-- Home screen edge effect -->
     <string name="edge_effect_transparent">透明</string>
     <string name="edge_effect_blurred">模糊</string>

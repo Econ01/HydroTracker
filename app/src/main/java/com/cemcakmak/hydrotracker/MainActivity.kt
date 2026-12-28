@@ -597,7 +597,10 @@ fun HydroTrackerApp(
                 onAddContainerClick = { showAddContainerSheet = true },
                 onTabSwitch = { wasPop = false },
                 autoHideNavBar = themePreferences.autoHideNavBar,
+                navBarStyle = themePreferences.navBarStyle,
                 navBarLabelMode = themePreferences.navBarLabelMode,
+                navBarColorMode = themePreferences.navBarColorMode,
+                edgeEffect = themePreferences.edgeEffect,
                 windowAdaptiveInfo = windowAdaptiveInfo
             ) { paddingValues ->
                 val popBackStack = {
@@ -605,7 +608,7 @@ fun HydroTrackerApp(
                     if (backStack.size > 1) backStack.removeLastOrNull()
                 }
 
-                val useVerticalTabTransitions = shouldUseCollapsedNavigationRail(
+                val useVerticalTabTransitions = shouldUseWideNavigation(
                     windowAdaptiveInfo.windowSizeClass
                 )
 
@@ -850,6 +853,8 @@ fun HydroTrackerApp(
                                 onAppFontChange = themeViewModel::setAppFont,
                                 onAutoHideNavBarChange = themeViewModel::setAutoHideNavBar,
                                 onNavBarLabelModeChange = themeViewModel::setNavBarLabelMode,
+                                onNavBarColorModeChange = themeViewModel::setNavBarColorMode,
+                                onNavBarStyleChange = themeViewModel::setNavBarStyle,
                                 isBlurSupported = themeViewModel.isBlurSupported(),
                                 onEdgeEffectChange = themeViewModel::setEdgeEffect,
                                 onUseBeverageColorsChange = themeViewModel::setUseBeverageColors,
@@ -1158,11 +1163,13 @@ fun HydroTrackerApp(
                                 }
                             ) {
                                 userProfile?.let { profile ->
-                                    val todayStatistics by waterIntakeRepository.getTodayStatistics().collectAsState(
-                                        initial = com.cemcakmak.hydrotracker.data.database.repository.TodayStatistics(
-                                            0.0, 0f, 0, 0.0, 0.0, null, null, false, 0.0
-                                        )
-                                    )
+                                    (val goalProgress, val entryCount) = waterIntakeRepository
+                                        .getTodayStatistics()
+                                        .collectAsState(
+                                            initial = com.cemcakmak.hydrotracker.data.database.repository.TodayStatistics(
+                                                0.0, 0f, 0, 0.0, 0.0, null, null, false, 0.0
+                                            )
+                                        ).value
                                     val daysTracked by waterIntakeRepository.getTrackedDaysCount().collectAsState(
                                         initial = 0
                                     )
@@ -1171,9 +1178,9 @@ fun HydroTrackerApp(
                                         userProfile = profile,
                                         themePreferences = themePreferences,
                                         userRepository = userRepository,
-                                        todayEntryCount = todayStatistics.entryCount,
+                                        todayEntryCount = entryCount,
                                         daysTracked = daysTracked,
-                                        todayGoalProgress = todayStatistics.goalProgress,
+                                        todayGoalProgress = goalProgress,
                                         onNavigateToCrop = { uri ->
                                             wasPop = true
                                             backStack.add(
@@ -1189,13 +1196,13 @@ fun HydroTrackerApp(
                             }
                         }
 
-                        entry<NavigationRoutes.CropProfileImage> { route ->
+                        entry<NavigationRoutes.CropProfileImage> { (sourceUri, caller) ->
                             val scope = rememberCoroutineScope()
 
                             CropProfileImageScreen(
-                                sourceUri = route.sourceUri.toUri(),
+                                sourceUri = sourceUri.toUri(),
                                 onCropCompleted = { croppedUri ->
-                                    when (route.caller) {
+                                    when (caller) {
                                         NavigationRoutes.CropCaller.PROFILE_SETTINGS -> {
                                             userProfile?.let { profile ->
                                                 scope.launch {

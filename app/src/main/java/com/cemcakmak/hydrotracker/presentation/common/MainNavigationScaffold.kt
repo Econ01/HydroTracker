@@ -20,24 +20,25 @@
 
 package com.cemcakmak.hydrotracker.presentation.common
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.FloatingToolbarColors
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -51,6 +52,8 @@ import androidx.compose.material3.ToggleFloatingActionButtonDefaults.containerSi
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.rememberFloatingToolbarState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -75,10 +78,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -91,16 +93,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.window.core.layout.WindowSizeClass
 import com.cemcakmak.hydrotracker.R
+import com.cemcakmak.hydrotracker.data.models.EdgeEffect
+import com.cemcakmak.hydrotracker.data.models.NavBarColorMode
 import com.cemcakmak.hydrotracker.data.models.NavBarLabelMode
+import com.cemcakmak.hydrotracker.data.models.NavBarStyle
+import com.cemcakmak.hydrotracker.presentation.common.effect.backdropSource
+import com.cemcakmak.hydrotracker.presentation.common.effect.rememberBackdropBlurState
 import com.cemcakmak.hydrotracker.presentation.settings.isSettingsPaneDetail
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainNavigationScaffold(
     backStack: NavBackStack<NavKey>,
@@ -111,11 +118,31 @@ fun MainNavigationScaffold(
     onAddContainerClick: () -> Unit = {},
     onTabSwitch: () -> Unit = {},
     autoHideNavBar: Boolean = false,
+    navBarStyle: NavBarStyle = NavBarStyle.FLOATING,
     navBarLabelMode: NavBarLabelMode = NavBarLabelMode.ALWAYS,
+    navBarColorMode: NavBarColorMode = NavBarColorMode.STANDARD,
+    edgeEffect: EdgeEffect = EdgeEffect.BLURRED,
     windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val useCollapsedRail = shouldUseCollapsedNavigationRail(
+    if (navBarStyle == NavBarStyle.CLASSIC) {
+        ClassicNavigationScaffold(
+            backStack = backStack,
+            currentKey = currentKey,
+            isHistoryDaySelected = isHistoryDaySelected,
+            onAddCustomClick = onAddCustomClick,
+            onAddBeverageClick = onAddBeverageClick,
+            onAddContainerClick = onAddContainerClick,
+            onTabSwitch = onTabSwitch,
+            autoHideNavBar = autoHideNavBar,
+            navBarLabelMode = navBarLabelMode,
+            windowAdaptiveInfo = windowAdaptiveInfo,
+            content = content
+        )
+        return
+    }
+
+    val useWideNavigation = shouldUseWideNavigation(
         windowSizeClass = windowAdaptiveInfo.windowSizeClass
     )
     val rootRoute = backStack.firstOrNull() as? NavigationRoutes
@@ -126,132 +153,129 @@ fun MainNavigationScaffold(
         NavigationRoutes.History,
         NavigationRoutes.Statistics,
         NavigationRoutes.Settings
-    ) || (useCollapsedRail && isSettingsDetail && rootRoute == NavigationRoutes.Settings)
+    ) || (useWideNavigation && isSettingsDetail && rootRoute == NavigationRoutes.Settings)
     val selectedKey = if (isSettingsDetail) NavigationRoutes.Settings else currentKey
-    val recommendedNavigationType = NavigationSuiteScaffoldDefaults.navigationSuiteType(windowAdaptiveInfo)
-    val navigationSuiteType = when {
-        !shouldShowNavigation -> NavigationSuiteType.None
-        useCollapsedRail -> NavigationSuiteType.WideNavigationRailCollapsed
-        recommendedNavigationType == NavigationSuiteType.WideNavigationRailCollapsed ||
-            recommendedNavigationType == NavigationSuiteType.WideNavigationRailExpanded ||
-            recommendedNavigationType == NavigationSuiteType.NavigationRail -> {
-            // The custom 800dp threshold overrides Material's medium-width rail recommendation.
-            NavigationSuiteType.ShortNavigationBarCompact
-        }
-        else -> recommendedNavigationType
+    val effectiveEdgeEffect = if (
+        edgeEffect == EdgeEffect.BLURRED && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+    ) {
+        EdgeEffect.TRANSPARENT
+    } else {
+        edgeEffect
     }
-    val isRailVisible = navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
-
-    // Auto-hide applies only to the bottom bar. Rails remain pinned, including phone landscape.
-    val scrollDirectionVisible = remember { mutableStateOf(true) }
-    LaunchedEffect(currentKey, isRailVisible) { scrollDirectionVisible.value = true }
-    val autoHideConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -0.5f) scrollDirectionVisible.value = false
-                else if (available.y > 0.5f) scrollDirectionVisible.value = true
-                return Offset.Zero
-            }
-        }
-    }
-    val navigationState = rememberNavigationSuiteScaffoldState()
-    val shouldHideNavigation = shouldShowNavigation && !isRailVisible &&
-        autoHideNavBar && !scrollDirectionVisible.value
-    LaunchedEffect(shouldHideNavigation, navigationSuiteType) {
-        if (shouldHideNavigation) navigationState.hide() else navigationState.show()
-    }
+    val bottomBackdropState = rememberBackdropBlurState()
 
     val fabVisible = currentKey == NavigationRoutes.Home ||
         (currentKey == NavigationRoutes.History && isHistoryDaySelected)
+    var fabMenuExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(shouldShowNavigation, fabVisible) {
+        if (!shouldShowNavigation || !fabVisible) fabMenuExpanded = false
+    }
 
-    // FAB auto-hide mirrors the navigation bar's direction-based logic, but is
-    // only active when the navigation bar itself is not auto-hiding.
-    val effectiveFabVisible = fabVisible && (autoHideNavBar || scrollDirectionVisible.value)
-    val navigationContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val floatingToolbarState = rememberFloatingToolbarState()
+    val floatingScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
+        exitDirection = FloatingToolbarExitDirection.Bottom,
+        state = floatingToolbarState
+    )
+    val touchExplorationEnabled by rememberTouchExplorationEnabled()
+    val floatingAutoHideActive = shouldShowNavigation && autoHideNavBar &&
+        !fabMenuExpanded && !touchExplorationEnabled
+    val activeFloatingScrollBehavior = if (floatingAutoHideActive) {
+        floatingScrollBehavior
+    } else {
+        null
+    }
+    val floatingRevealAnimationSpec = FloatingToolbarDefaults.animationSpec<Float>()
+    LaunchedEffect(currentKey, useWideNavigation, floatingAutoHideActive) {
+        val initialOffset = floatingToolbarState.offset
+        floatingToolbarState.contentOffset = 0f
+        if (initialOffset != 0f) {
+            animate(
+                initialValue = initialOffset,
+                targetValue = 0f,
+                animationSpec = floatingRevealAnimationSpec
+            ) { value, _ ->
+                floatingToolbarState.offset = value
+            }
+        }
+    }
 
-    NavigationSuiteScaffold(
-        modifier = Modifier.nestedScroll(autoHideConnection),
-        navigationSuiteType = navigationSuiteType,
-        navigationSuiteColors = NavigationSuiteDefaults.colors(
-            shortNavigationBarContainerColor = navigationContainerColor,
-            wideNavigationRailColors = WideNavigationRailDefaults.colors(
-                containerColor = navigationContainerColor
-            )
+    val layoutDirection = LocalLayoutDirection.current
+    val onNavigate: (NavigationItem) -> Unit = { item ->
+        onTabSwitch()
+        backStack.apply {
+            clear()
+            add(item.key)
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier.then(
+            if (activeFloatingScrollBehavior != null) {
+                Modifier.nestedScroll(activeFloatingScrollBehavior)
+            } else {
+                Modifier
+            }
         ),
-        state = navigationState,
-        navigationItems = {
-            NavigationItem.entries.forEach { item ->
-                val isSelected = selectedKey == item.key
-                val showLabel = navBarLabelMode == NavBarLabelMode.ALWAYS ||
-                    (navBarLabelMode == NavBarLabelMode.SELECTED && isSelected)
-                val tooltipState = rememberTooltipState()
-                val haptics = LocalHapticFeedback.current
-
-                LaunchedEffect(tooltipState.isVisible) {
-                    if (tooltipState.isVisible) {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    }
-                }
-
-                NavigationSuiteItem(
-                    selected = isSelected,
-                    navigationSuiteType = navigationSuiteType,
-                    onClick = {
-                        if (!isSelected) {
-                            onTabSwitch()
-                            backStack.apply {
-                                clear()
-                                add(item.key)
-                            }
-                        }
-                    },
-                    icon = {
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                                TooltipAnchorPosition.Above
-                            ),
-                            tooltip = { PlainTooltip { Text(stringResource(item.labelResId)) } },
-                            state = tooltipState
-                        ) {
-                            Icon(
-                                imageVector = ImageVector.vectorResource(
-                                    if (isSelected) item.selectedIconRes else item.iconRes
-                                ),
-                                contentDescription = stringResource(item.labelResId),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    },
-                    label = if (showLabel) {
-                        {
-                            Text(
-                                text = stringResource(item.labelResId),
-                                style = MaterialTheme.typography.labelMediumEmphasized
-                            )
-                        }
-                    } else {
-                        null
-                    }
+        bottomBar = {
+            if (shouldShowNavigation) {
+                FloatingNavigationBar(
+                    currentKey = currentKey,
+                    selectedKey = selectedKey,
+                    navBarLabelMode = navBarLabelMode,
+                    navBarColorMode = navBarColorMode,
+                    fabVisible = fabVisible,
+                    isWideNavigation = useWideNavigation,
+                    scrollBehavior = activeFloatingScrollBehavior,
+                    onNavigate = onNavigate,
+                    onAddCustomClick = onAddCustomClick,
+                    onAddBeverageClick = onAddBeverageClick,
+                    onAddContainerClick = onAddContainerClick,
+                    onFabMenuExpandedChange = { fabMenuExpanded = it }
                 )
             }
         }
-    ) {
-        Scaffold(
-            floatingActionButton = {
-                FloatingActionMenuButton(
-                    modifier = Modifier.graphicsLayer {
-                        translationX = 10.dp.toPx()
-                        translationY = 16.dp.toPx()
+    ) { paddingValues ->
+        val adjustedPadding = if (shouldShowNavigation) {
+            PaddingValues(
+                start = paddingValues.calculateStartPadding(layoutDirection),
+                top = paddingValues.calculateTopPadding(),
+                end = paddingValues.calculateEndPadding(layoutDirection),
+                bottom = paddingValues.calculateBottomPadding() +
+                    FloatingToolbarDefaults.ScreenOffset
+            )
+        } else {
+            paddingValues
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (shouldShowNavigation && effectiveEdgeEffect == EdgeEffect.BLURRED) {
+                            Modifier.backdropSource(bottomBackdropState)
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                content(adjustedPadding)
+            }
+
+            if (shouldShowNavigation && effectiveEdgeEffect != EdgeEffect.TRANSPARENT) {
+                BottomNavigationEdgeEffect(
+                    style = effectiveEdgeEffect,
+                    backdropState = bottomBackdropState,
+                    visibilityProgress = {
+                        calculateBottomEdgeVisibility(
+                            offset = floatingToolbarState.offset,
+                            offsetLimit = floatingToolbarState.offsetLimit
+                        )
                     },
-                    currentKey = currentKey,
-                    fabVisible = effectiveFabVisible,
-                    onAddCustomClick = onAddCustomClick,
-                    onAddBeverageClick = onAddBeverageClick,
-                    onAddContainerClick = onAddContainerClick
+                    navigationHeight = paddingValues.calculateBottomPadding(),
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
-        ) { paddingValues ->
-            content(paddingValues)
         }
     }
 }
@@ -262,9 +286,16 @@ fun FloatingActionMenuButton(
     modifier: Modifier = Modifier,
     currentKey: NavigationRoutes,
     fabVisible: Boolean,
+    fabSize: Dp = 60.dp,
+    fabColors: FloatingToolbarColors? = null,
+    expandedFabContainerColor: Color = MaterialTheme.colorScheme.primary,
+    visibilityProgress: Float? = null,
+    visibilityAnimationFinished: Boolean = false,
+    scaleVisibility: Boolean = true,
     onAddCustomClick: () -> Unit,
     onAddBeverageClick: () -> Unit,
-    onAddContainerClick: () -> Unit
+    onAddContainerClick: () -> Unit,
+    onMenuExpandedChange: (Boolean) -> Unit = {}
 ) {
     val haptics = LocalHapticFeedback.current
     val focusRequester = remember { FocusRequester() }
@@ -298,8 +329,32 @@ fun FloatingActionMenuButton(
         else -> emptyList()
     }
 
+    val fabContainerColor = if (fabColors == null) {
+        ToggleFloatingActionButtonDefaults.containerColor()
+    } else {
+        ToggleFloatingActionButtonDefaults.containerColor(
+            initialColor = fabColors.fabContainerColor,
+            finalColor = expandedFabContainerColor
+        )
+    }
+    val fabContentColor = if (fabColors == null) {
+        ToggleFloatingActionButtonDefaults.iconColor()
+    } else {
+        ToggleFloatingActionButtonDefaults.iconColor(
+            initialColor = fabColors.fabContentColor,
+            finalColor = contentColorFor(expandedFabContainerColor)
+        )
+    }
+    val menuItemContainerColor = fabColors?.fabContainerColor
+        ?: MaterialTheme.colorScheme.primaryContainer
+    val menuItemContentColor = fabColors?.fabContentColor
+        ?: contentColorFor(menuItemContainerColor)
+
     var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(fabMenuExpanded) {
+        onMenuExpandedChange(fabMenuExpanded)
+    }
     BackHandler(fabMenuExpanded) { fabMenuExpanded = false }
 
     // Collapse the menu whenever the FAB itself is hidden, so items do not pop back separately.
@@ -308,25 +363,39 @@ fun FloatingActionMenuButton(
     }
 
     var isFabInComposition by remember { mutableStateOf(fabVisible) }
-    val fabScale by animateFloatAsState(
-        targetValue = if (fabVisible || fabMenuExpanded) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
-        finishedListener = { scale ->
-            if (scale == 0f) isFabInComposition = false
-        },
-        label = "fabScale"
-    )
+    val internalFabScale = if (visibilityProgress == null) {
+        animateFloatAsState(
+            targetValue = if (fabVisible || fabMenuExpanded) 1f else 0f,
+            animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+            finishedListener = { scale ->
+                if (scale == 0f) isFabInComposition = false
+            },
+            label = "fabScale"
+        ).value
+    } else {
+        0f
+    }
+    val fabVisibilityProgress = visibilityProgress ?: internalFabScale
 
-    LaunchedEffect(fabVisible, fabMenuExpanded) {
-        if (fabVisible || fabMenuExpanded) isFabInComposition = true
+    LaunchedEffect(fabVisible, fabMenuExpanded, visibilityProgress, visibilityAnimationFinished) {
+        isFabInComposition = if (visibilityProgress != null) {
+            fabVisible || fabMenuExpanded || !visibilityAnimationFinished
+        } else {
+            isFabInComposition || fabVisible || fabMenuExpanded
+        }
     }
 
     if (isFabInComposition) {
         FloatingActionButtonMenu(
             modifier = modifier.graphicsLayer {
-                scaleX = fabScale
-                scaleY = fabScale
-                alpha = fabScale
+                val validScale = if (scaleVisibility) {
+                    fabVisibilityProgress.coerceIn(0f, 1f)
+                } else {
+                    1f
+                }
+                scaleX = validScale
+                scaleY = validScale
+                alpha = validScale
                 transformOrigin = TransformOrigin(1f, 1f)
             },
             expanded = fabMenuExpanded,
@@ -359,9 +428,10 @@ fun FloatingActionMenuButton(
                             contentDescription = toggleMenuLabel
                         }
                         .focusRequester(focusRequester),
-                    contentAlignment = Alignment.TopEnd,
-                    containerSize = containerSize(80.dp, 60.dp),
-                    containerCornerRadius = containerCornerRadius(24.dp, 30.dp),
+                    contentAlignment = Alignment.Center,
+                    containerColor = fabContainerColor,
+                    containerSize = containerSize(fabSize, fabSize),
+                    containerCornerRadius = containerCornerRadius(16.dp, 100.dp),
                     checked = fabMenuExpanded,
                     onCheckedChange = {
                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -382,6 +452,7 @@ fun FloatingActionMenuButton(
                             }
                             .animateIcon(
                                 checkedProgress = { checkedProgress },
+                                color = fabContentColor,
                                 size = ToggleFloatingActionButtonDefaults.iconSize(28.dp, 24.dp)
                             ),
                     )
@@ -389,7 +460,7 @@ fun FloatingActionMenuButton(
             }
         }
     ) {
-        items.forEachIndexed { index, item ->
+        items.forEachIndexed { index, (icon, labelResId, onClick) ->
             FloatingActionButtonMenuItem(
                 modifier = Modifier
                     .semantics {
@@ -426,10 +497,12 @@ fun FloatingActionMenuButton(
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     fabMenuExpanded = false
-                    item.onClick()
+                    onClick()
                 },
-                icon = { Icon(item.icon, contentDescription = null) },
-                text = { Text(text = stringResource(item.labelResId)) }
+                icon = { Icon(icon, contentDescription = null) },
+                text = { Text(text = stringResource(labelResId)) },
+                containerColor = menuItemContainerColor,
+                contentColor = menuItemContentColor
             )
         }
     }
@@ -442,11 +515,11 @@ private data class FabMenuItem(
     val onClick: () -> Unit
 )
 
-/** Uses a collapsed rail at 800dp width and above, regardless of height or posture. */
-internal fun shouldUseCollapsedNavigationRail(windowSizeClass: WindowSizeClass): Boolean =
-    windowSizeClass.isWidthAtLeastBreakpoint(NAVIGATION_RAIL_MIN_WIDTH_DP)
+/** Uses the wide floating layout at 800dp width and above, regardless of height or posture. */
+internal fun shouldUseWideNavigation(windowSizeClass: WindowSizeClass): Boolean =
+    windowSizeClass.isWidthAtLeastBreakpoint(NAVIGATION_WIDE_MIN_WIDTH_DP)
 
-private const val NAVIGATION_RAIL_MIN_WIDTH_DP = 800
+private const val NAVIGATION_WIDE_MIN_WIDTH_DP = 800
 
 enum class NavigationItem(
     val key: NavigationRoutes,

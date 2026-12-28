@@ -303,6 +303,8 @@
     <string name="appearance_autohide_title">Скрывать при прокрутке</string>
     <string name="appearance_autohide_desc">Скрывать панель при прокрутке вниз</string>
     <string name="appearance_labels_title">Подписи</string>
+    <string name="appearance_nav_style_title">Стиль</string>
+    <string name="appearance_nav_color_title">Цвета</string>
     <string name="appearance_home_header">Главный экран</string>
     <string name="appearance_feedback_header">Взаимодействие и отклик</string>
     <string name="appearance_haptics_title">Тактильный отклик</string>
@@ -563,6 +565,10 @@
     <string name="navbar_label_always">Всегда</string>
     <string name="navbar_label_selected">Только у выбранного пункта</string>
     <string name="navbar_label_none">Выключены</string>
+    <string name="navbar_color_standard">Стандартный</string>
+    <string name="navbar_color_vibrant">Яркий</string>
+    <string name="navbar_style_classic">Классический</string>
+    <string name="navbar_style_floating">Плавающий</string>
     <!-- Home screen edge effect -->
     <string name="edge_effect_transparent">Прозрачность</string>
     <string name="edge_effect_blurred">Размытие</string>

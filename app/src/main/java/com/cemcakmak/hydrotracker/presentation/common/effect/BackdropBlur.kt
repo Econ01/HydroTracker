@@ -233,13 +233,19 @@ private fun createBlurRenderEffect(
     }
 }
 
+/** Returns ordered mask stops for either gradient direction, preserving each stop's colour. */
+internal fun BackdropProgressive.orderedMaskStops(): List<Pair<Float, Color>> {
+    val start = startFraction.coerceIn(0f, 1f)
+    val end = endFraction.coerceIn(0f, 1f)
+    return listOf(
+        start to Color.Black,
+        end to Color.Transparent
+    ).sortedBy { it.first }
+}
+
 private fun createProgressiveMaskShader(size: Size, progressive: BackdropProgressive): AndroidShader {
-    val startFraction = progressive.startFraction.coerceIn(0f, 1f)
-    val endFraction = progressive.endFraction.coerceIn(0f, 1f)
-    val brush = Brush.verticalGradient(
-        startFraction to Color.Black,
-        endFraction to Color.Transparent
-    )
+    val stops = progressive.orderedMaskStops()
+    val brush = Brush.verticalGradient(*stops.toTypedArray())
     return checkNotNull(brush.toShader(size)) { "Gradient brush must produce a shader" }
 }
 

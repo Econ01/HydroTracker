@@ -1,3 +1,13 @@
+[2.1]
+Added
+- New floating navigation bar with smoother animations
+- Soft blur along the bottom edge of the screen
+
+Changed
+- Improved navigation layout and spacing on larger screens
+- Appearance option sheets now open fully without needing to be pulled up
+- Updated translations
+
 [2.0.1]
 Changed
 - General stability and reliability improvements
