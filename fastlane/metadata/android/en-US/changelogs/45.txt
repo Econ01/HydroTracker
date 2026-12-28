@@ -1,0 +1,1 @@
+Redesigned floating navigation with smoother animations, clearer selected tabs, optional labels and Standard/Vibrant colour styles. Improved navigation layout and spacing on larger screens, added a soft bottom-edge blur, and made Appearance option sheets open fully without needing to be pulled up. Updated translations.

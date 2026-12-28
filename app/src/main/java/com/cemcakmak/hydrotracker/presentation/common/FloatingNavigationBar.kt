@@ -116,12 +116,15 @@ internal val FLOATING_NAVIGATION_MAX_FAB_SIZE = 80.dp
 private val FAB_MENU_HORIZONTAL_PADDING = 16.dp
 private val FAB_MENU_BUTTON_BOTTOM_PADDING = 16.dp
 private val FLOATING_NAVIGATION_FAB_GAP = 8.dp
+private val FLOATING_NAVIGATION_FAB_GAP_WIDE = 24.dp
+private val FLOATING_NAVIGATION_ITEM_GAP_WIDE = 18.dp
 private val FLOATING_NAVIGATION_CONTENT_PADDING = 4.dp
 private val VERTICAL_ITEM_LABEL_ALLOWANCE = 4.dp
 private val FLOATING_NAVIGATION_ICON_SIZE = 24.dp
-private val FLOATING_NAVIGATION_ICON_SIZE_LARGE = 28.dp
+private val FLOATING_NAVIGATION_ICON_SIZE_LARGE = 32.dp
 private val FLOATING_NAVIGATION_ITEM_VERTICAL_PADDING = 12.dp
 private val FLOATING_NAVIGATION_LABEL_SPACING = 2.dp
+private val FLOATING_NAVIGATION_MIN_ITEM_WIDTH = 48.dp
 
 /**
  * HydroTracker's floating primary navigation, comprising a stable-width pill and its adjacent FAB.
@@ -135,6 +138,7 @@ fun FloatingNavigationBar(
     navBarLabelMode: NavBarLabelMode,
     navBarColorMode: NavBarColorMode,
     fabVisible: Boolean,
+    isWideNavigation: Boolean,
     scrollBehavior: FloatingToolbarScrollBehavior?,
     onNavigate: (NavigationItem) -> Unit,
     onAddCustomClick: () -> Unit,
@@ -156,9 +160,9 @@ fun FloatingNavigationBar(
             .padding(horizontal = FloatingToolbarDefaults.ScreenOffset),
         contentAlignment = Alignment.Center
     ) {
-        val pillWidth = calculateFloatingNavigationPillWidth(maxWidth)
-        val itemWidth = (
-            pillWidth - FLOATING_NAVIGATION_CONTENT_PADDING * 2f
+        val compactPillWidth = calculateFloatingNavigationPillWidth(maxWidth)
+        val compactItemWidth = (
+            compactPillWidth - FLOATING_NAVIGATION_CONTENT_PADDING * 2f
             ).coerceAtLeast(0.dp) / NavigationItem.entries.size
         val density = LocalDensity.current
         val labelStyle = MaterialTheme.typography.labelMediumEmphasized
@@ -175,14 +179,47 @@ fun FloatingNavigationBar(
                 )
             }
         }
-        val availableLabelWidth = with(density) {
-            (itemWidth - VERTICAL_ITEM_LABEL_ALLOWANCE).toPx().coerceAtLeast(0f)
+        val wideItemSpacing = if (isWideNavigation) {
+            FLOATING_NAVIGATION_ITEM_GAP_WIDE
+        } else {
+            0.dp
+        }
+        val wideContentItemWidth = with(density) {
+            maxOf(
+                FLOATING_NAVIGATION_MIN_ITEM_WIDTH,
+                labelMeasurements.maxOf { it.size.width }.toDp() + VERTICAL_ITEM_LABEL_ALLOWANCE
+            )
+        }
+        val wideContentPillWidth = calculateWideNavigationPillWidth(
+            itemWidth = wideContentItemWidth,
+            itemSpacing = wideItemSpacing
+        )
+        val availableCompactLabelWidth = with(density) {
+            (compactItemWidth - VERTICAL_ITEM_LABEL_ALLOWANCE).toPx().coerceAtLeast(0f)
         }
         val effectiveLabelMode = resolveFloatingNavLabelMode(
             requestedMode = navBarLabelMode,
-            allLabelsFit = labelMeasurements.all { it.size.width <= availableLabelWidth }
+            allLabelsFit = if (isWideNavigation) {
+                wideContentPillWidth <= maxWidth
+            } else {
+                labelMeasurements.all { it.size.width <= availableCompactLabelWidth }
+            }
         )
         val showLabels = effectiveLabelMode.showLabels
+        val wideItemWidth = if (showLabels) {
+            wideContentItemWidth
+        } else {
+            FLOATING_NAVIGATION_MIN_ITEM_WIDTH
+        }
+        val itemWidth = if (isWideNavigation) wideItemWidth else compactItemWidth
+        val pillWidth = if (isWideNavigation) {
+            calculateWideNavigationPillWidth(
+                itemWidth = itemWidth,
+                itemSpacing = wideItemSpacing
+            )
+        } else {
+            compactPillWidth
+        }
         val labelHeight = if (showLabels) {
             with(density) {
                 labelMeasurements.maxOf { it.size.height }.toDp()
@@ -198,7 +235,12 @@ fun FloatingNavigationBar(
             } +
                 FLOATING_NAVIGATION_ITEM_VERTICAL_PADDING * 2
             )
-        val maxFabSlotWidth = sharedNavigationSize + FLOATING_NAVIGATION_FAB_GAP
+        val fabGap = if (isWideNavigation) {
+            FLOATING_NAVIGATION_FAB_GAP_WIDE
+        } else {
+            FLOATING_NAVIGATION_FAB_GAP
+        }
+        val maxFabSlotWidth = sharedNavigationSize + fabGap
         var fabVisibilityAnimationFinished by remember { mutableStateOf(!fabVisible) }
         var fabMenuExpanded by remember { mutableStateOf(false) }
         val animatedFabPresence by animateFloatAsState(
@@ -236,7 +278,10 @@ fun FloatingNavigationBar(
         }
         Layout(
             content = {
-                FloatingNavigationPillContainer(colors = navigationColors) {
+                FloatingNavigationPillContainer(
+                    colors = navigationColors,
+                    itemSpacing = wideItemSpacing
+                ) {
                     NavigationItem.entries.forEach { item ->
                         FloatingNavigationDestinationItem(
                             item = item,
@@ -325,6 +370,7 @@ fun FloatingNavigationBar(
 @Composable
 private fun FloatingNavigationPillContainer(
     colors: FloatingToolbarColors,
+    itemSpacing: Dp,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -341,7 +387,10 @@ private fun FloatingNavigationPillContainer(
         verticalAlignment = Alignment.CenterVertically
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.toolbarContentColor) {
-            Row(content = content)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                content = content
+            )
         }
     }
 }
@@ -506,6 +555,14 @@ internal fun calculateBottomEdgeHeight(
 private val BOTTOM_EDGE_FADE_EXTENSION = 24.dp
 private val BOTTOM_EDGE_MIN_HEIGHT = 20.dp
 
+/** Includes item spacing in the wide pill so its measured width and FAB anchor stay aligned. */
+internal fun calculateWideNavigationPillWidth(
+    itemWidth: Dp,
+    itemSpacing: Dp,
+): Dp = itemWidth * NavigationItem.entries.size +
+    FLOATING_NAVIGATION_CONTENT_PADDING * 2f +
+    itemSpacing * (NavigationItem.entries.size - 1)
+
 /** Keeps FAB space in the calculation even when it is absent, so the pill never changes width. */
 internal fun calculateFloatingNavigationPillWidth(maxWidth: Dp): Dp =
     (maxWidth - FLOATING_NAVIGATION_MAX_FAB_SIZE - FLOATING_NAVIGATION_FAB_GAP)
@@ -594,6 +651,7 @@ private fun FloatingNavigationBarPreview() {
                 navBarLabelMode = NavBarLabelMode.ALWAYS,
                 navBarColorMode = NavBarColorMode.STANDARD,
                 fabVisible = true,
+                isWideNavigation = false,
                 scrollBehavior = null,
                 onNavigate = {},
                 onAddCustomClick = {},
@@ -621,6 +679,7 @@ private fun FloatingNavigationBarHiddenLabelPreview() {
                 navBarLabelMode = NavBarLabelMode.NONE,
                 navBarColorMode = NavBarColorMode.VIBRANT,
                 fabVisible = true,
+                isWideNavigation = false,
                 scrollBehavior = null,
                 onNavigate = {},
                 onAddCustomClick = {},
@@ -648,6 +707,35 @@ private fun FloatingNavigationBarWithoutFabPreview() {
                 navBarLabelMode = NavBarLabelMode.ALWAYS,
                 navBarColorMode = NavBarColorMode.STANDARD,
                 fabVisible = false,
+                isWideNavigation = false,
+                scrollBehavior = null,
+                onNavigate = {},
+                onAddCustomClick = {},
+                onAddBeverageClick = {},
+                onAddContainerClick = {},
+                onFabMenuExpandedChange = {}
+            )
+        }
+    }
+}
+
+@Preview(widthDp = 1000, heightDp = 180, showBackground = true, name = "Wide")
+@Composable
+private fun FloatingNavigationBarWidePreview() {
+    HydroTrackerTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            FloatingNavigationBar(
+                currentKey = NavigationRoutes.Home,
+                selectedKey = NavigationRoutes.Home,
+                navBarLabelMode = NavBarLabelMode.ALWAYS,
+                navBarColorMode = NavBarColorMode.VIBRANT,
+                fabVisible = true,
+                isWideNavigation = true,
                 scrollBehavior = null,
                 onNavigate = {},
                 onAddCustomClick = {},

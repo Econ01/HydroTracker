@@ -607,7 +607,7 @@ fun HydroTrackerApp(
                     if (backStack.size > 1) backStack.removeLastOrNull()
                 }
 
-                val useVerticalTabTransitions = shouldUseCollapsedNavigationRail(
+                val useVerticalTabTransitions = shouldUseWideNavigation(
                     windowAdaptiveInfo.windowSizeClass
                 )
 

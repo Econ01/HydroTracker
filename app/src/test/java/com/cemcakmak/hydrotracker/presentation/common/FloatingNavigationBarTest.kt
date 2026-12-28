@@ -78,6 +78,12 @@ class FloatingNavigationBarTest {
     }
 
     @Test
+    fun `wide pill width includes item gaps`() {
+        assertEquals(284.dp, calculateWideNavigationPillWidth(60.dp, 12.dp))
+        assertEquals(248.dp, calculateWideNavigationPillWidth(60.dp, 0.dp))
+    }
+
+    @Test
     fun `bottom edge height collapses and retains its minimum strip`() {
         assertEquals(240.dp, calculateBottomEdgeHeight(216.dp, 1f))
         assertEquals(120.dp, calculateBottomEdgeHeight(216.dp, 0.5f))
