@@ -1,7 +1,6 @@
 [2.1]
 Added
-- Redesigned floating navigation with smoother animations, clearer selected tabs and optional labels
-- Standard and Vibrant navigation colour styles
+- New floating navigation bar with smoother animations
 - Soft blur along the bottom edge of the screen
 
 Changed
