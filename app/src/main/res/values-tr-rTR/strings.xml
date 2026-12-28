@@ -297,6 +297,7 @@
     <string name="appearance_autohide_title">Kaydırırken otomatik gizle</string>
     <string name="appearance_autohide_desc">Aşağı kaydırırken araç çubuğunu gizle</string>
     <string name="appearance_labels_title">Etiketler</string>
+    <string name="appearance_nav_style_title">Stil</string>
     <string name="appearance_nav_color_title">Renkler</string>
     <string name="appearance_home_header">Ana ekran</string>
     <string name="appearance_feedback_header">Etkileşim &amp; Geri Bildirim</string>
@@ -554,6 +555,8 @@
     <string name="navbar_label_none">Off</string>
     <string name="navbar_color_standard">Standart</string>
     <string name="navbar_color_vibrant">Canlı</string>
+    <string name="navbar_style_classic">Klasik</string>
+    <string name="navbar_style_floating">Yüzen</string>
     <!-- Home screen edge effect -->
     <string name="edge_effect_transparent">Transparent</string>
     <string name="edge_effect_blurred">Blurred</string>

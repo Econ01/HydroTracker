@@ -44,6 +44,7 @@ data class ThemePreferences(
     val useBeverageColors: Boolean = false, // Tint beverage-related surfaces with dedicated beverage colours
     val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX, // App-wide typeface
     val autoHideNavBar: Boolean = false, // Hide the bottom nav bar when scrolling down
+    val navBarStyle: NavBarStyle = NavBarStyle.FLOATING, // Navigation presentation
     val navBarLabelMode: NavBarLabelMode = NavBarLabelMode.ALWAYS, // Bottom nav label visibility
     val navBarColorMode: NavBarColorMode = NavBarColorMode.STANDARD, // Bottom nav color scheme
     val edgeEffect: EdgeEffect = EdgeEffect.BLURRED, // Home screen top edge treatment
@@ -140,6 +141,16 @@ enum class AppFont(@param:StringRes val labelResId: Int) {
     INSTRUMENT_SERIF(R.string.font_instrument_serif),
     INTER(R.string.font_inter)
 }
+
+@Serializable
+enum class NavBarStyle(@param:StringRes val labelResId: Int) {
+    CLASSIC(R.string.navbar_style_classic),
+    FLOATING(R.string.navbar_style_floating),
+}
+
+/** Standard/Vibrant toolbar palettes apply only to the floating presentation. */
+val NavBarStyle.supportsColourMode: Boolean
+    get() = this == NavBarStyle.FLOATING
 
 @Serializable
 enum class NavBarLabelMode(@param:StringRes val labelResId: Int) {

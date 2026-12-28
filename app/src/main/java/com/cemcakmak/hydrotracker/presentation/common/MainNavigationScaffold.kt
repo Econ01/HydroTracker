@@ -103,6 +103,7 @@ import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.models.EdgeEffect
 import com.cemcakmak.hydrotracker.data.models.NavBarColorMode
 import com.cemcakmak.hydrotracker.data.models.NavBarLabelMode
+import com.cemcakmak.hydrotracker.data.models.NavBarStyle
 import com.cemcakmak.hydrotracker.presentation.common.effect.backdropSource
 import com.cemcakmak.hydrotracker.presentation.common.effect.rememberBackdropBlurState
 import com.cemcakmak.hydrotracker.presentation.settings.isSettingsPaneDetail
@@ -117,12 +118,30 @@ fun MainNavigationScaffold(
     onAddContainerClick: () -> Unit = {},
     onTabSwitch: () -> Unit = {},
     autoHideNavBar: Boolean = false,
+    navBarStyle: NavBarStyle = NavBarStyle.FLOATING,
     navBarLabelMode: NavBarLabelMode = NavBarLabelMode.ALWAYS,
     navBarColorMode: NavBarColorMode = NavBarColorMode.STANDARD,
     edgeEffect: EdgeEffect = EdgeEffect.BLURRED,
     windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    if (navBarStyle == NavBarStyle.CLASSIC) {
+        ClassicNavigationScaffold(
+            backStack = backStack,
+            currentKey = currentKey,
+            isHistoryDaySelected = isHistoryDaySelected,
+            onAddCustomClick = onAddCustomClick,
+            onAddBeverageClick = onAddBeverageClick,
+            onAddContainerClick = onAddContainerClick,
+            onTabSwitch = onTabSwitch,
+            autoHideNavBar = autoHideNavBar,
+            navBarLabelMode = navBarLabelMode,
+            windowAdaptiveInfo = windowAdaptiveInfo,
+            content = content
+        )
+        return
+    }
+
     val useWideNavigation = shouldUseWideNavigation(
         windowSizeClass = windowAdaptiveInfo.windowSizeClass
     )
