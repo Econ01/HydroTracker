@@ -20,14 +20,17 @@
 
 package com.cemcakmak.hydrotracker.presentation.common
 
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.adaptive.WindowAdaptiveInfo
@@ -109,9 +112,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.window.core.layout.WindowSizeClass
 import com.cemcakmak.hydrotracker.R
+import com.cemcakmak.hydrotracker.data.models.EdgeEffect
 import com.cemcakmak.hydrotracker.data.models.NavBarLabelMode
 import com.cemcakmak.hydrotracker.data.models.NavBarColorMode
 import com.cemcakmak.hydrotracker.data.models.showLabels
+import com.cemcakmak.hydrotracker.presentation.common.effect.backdropSource
+import com.cemcakmak.hydrotracker.presentation.common.effect.rememberBackdropBlurState
 import com.cemcakmak.hydrotracker.presentation.settings.isSettingsPaneDetail
 
 @Composable
@@ -126,6 +132,7 @@ fun MainNavigationScaffold(
     autoHideNavBar: Boolean = false,
     navBarLabelMode: NavBarLabelMode = NavBarLabelMode.ALWAYS,
     navBarColorMode: NavBarColorMode = NavBarColorMode.STANDARD,
+    edgeEffect: EdgeEffect = EdgeEffect.BLURRED,
     windowAdaptiveInfo: WindowAdaptiveInfo = currentWindowAdaptiveInfoV2(),
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -156,6 +163,14 @@ fun MainNavigationScaffold(
     }
     val isRailVisible = navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
     val useFloatingNavigation = shouldShowNavigation && !isRailVisible
+    val effectiveEdgeEffect = if (
+        edgeEffect == EdgeEffect.BLURRED && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+    ) {
+        EdgeEffect.TRANSPARENT
+    } else {
+        edgeEffect
+    }
+    val bottomBackdropState = rememberBackdropBlurState()
 
     // Rails retain their original independent FAB scroll behaviour.
     val scrollDirectionVisible = remember { mutableStateOf(true) }
@@ -286,19 +301,50 @@ fun MainNavigationScaffold(
                 }
             },
             floatingActionButtonPosition = FabPosition.End
-        )  { paddingValues ->
-            if (useFloatingNavigation) {
-                content(
-                    PaddingValues(
-                        start = paddingValues.calculateStartPadding(layoutDirection),
-                        top = paddingValues.calculateTopPadding(),
-                        end = paddingValues.calculateEndPadding(layoutDirection),
-                        bottom = paddingValues.calculateBottomPadding() +
-                                FloatingToolbarDefaults.ScreenOffset
-                    )
+        ) { paddingValues ->
+            val adjustedPadding = if (useFloatingNavigation) {
+                PaddingValues(
+                    start = paddingValues.calculateStartPadding(layoutDirection),
+                    top = paddingValues.calculateTopPadding(),
+                    end = paddingValues.calculateEndPadding(layoutDirection),
+                    bottom = paddingValues.calculateBottomPadding() +
+                        FloatingToolbarDefaults.ScreenOffset
                 )
             } else {
-                content(paddingValues)
+                paddingValues
+            }
+
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (
+                                useFloatingNavigation && effectiveEdgeEffect == EdgeEffect.BLURRED
+                            ) {
+                                Modifier.backdropSource(bottomBackdropState)
+                            } else {
+                                Modifier
+                            }
+                        )
+                ) {
+                    content(adjustedPadding)
+                }
+
+                if (useFloatingNavigation && effectiveEdgeEffect != EdgeEffect.TRANSPARENT) {
+                    BottomNavigationEdgeEffect(
+                        style = effectiveEdgeEffect,
+                        backdropState = bottomBackdropState,
+                        visibilityProgress = {
+                            calculateBottomEdgeVisibility(
+                                offset = floatingToolbarState.offset,
+                                offsetLimit = floatingToolbarState.offsetLimit
+                            )
+                        },
+                        navigationHeight = paddingValues.calculateBottomPadding(),
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
             }
         }
     }

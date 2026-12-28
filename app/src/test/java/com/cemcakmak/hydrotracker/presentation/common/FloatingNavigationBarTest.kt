@@ -68,4 +68,21 @@ class FloatingNavigationBarTest {
         assertEquals(900.dp, calculateFloatingNavigationPillWidth(1_000.dp))
         assertEquals(0.dp, calculateFloatingNavigationPillWidth(80.dp))
     }
+
+    @Test
+    fun `bottom edge visibility follows navigation offset`() {
+        assertEquals(1f, calculateBottomEdgeVisibility(0f, -200f), 0f)
+        assertEquals(0.75f, calculateBottomEdgeVisibility(-50f, -200f), 0.0001f)
+        assertEquals(0f, calculateBottomEdgeVisibility(-200f, -200f), 0f)
+        assertEquals(1f, calculateBottomEdgeVisibility(0f, 0f), 0f)
+    }
+
+    @Test
+    fun `bottom edge height collapses and retains its minimum strip`() {
+        assertEquals(240.dp, calculateBottomEdgeHeight(216.dp, 1f))
+        assertEquals(120.dp, calculateBottomEdgeHeight(216.dp, 0.5f))
+        assertEquals(20.dp, calculateBottomEdgeHeight(216.dp, 0f))
+        assertEquals(20.dp, calculateBottomEdgeHeight(216.dp, -0.2f))
+        assertEquals(240.dp, calculateBottomEdgeHeight(216.dp, 1.2f))
+    }
 }

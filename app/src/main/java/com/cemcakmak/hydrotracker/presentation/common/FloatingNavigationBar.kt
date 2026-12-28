@@ -29,6 +29,7 @@
 
 package com.cemcakmak.hydrotracker.presentation.common
 
+import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -73,7 +74,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -94,11 +98,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import com.cemcakmak.hydrotracker.data.models.EdgeEffect
 import com.cemcakmak.hydrotracker.data.models.NavBarColorMode
 import com.cemcakmak.hydrotracker.data.models.NavBarLabelMode
 import com.cemcakmak.hydrotracker.data.models.showLabels
+import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropBlurState
+import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropBlurStyle
+import com.cemcakmak.hydrotracker.presentation.common.effect.BackdropProgressive
+import com.cemcakmak.hydrotracker.presentation.common.effect.backdropBlur
 import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 
@@ -423,6 +432,79 @@ private fun FloatingNavigationDestinationItem(
         }
     }
 }
+
+/**
+ * Bottom-edge treatment hosted by the Scaffold body, beneath the floating navigation layer.
+ * The effect stays bottom-anchored and collapses in height as navigation hides.
+ */
+@Composable
+internal fun BottomNavigationEdgeEffect(
+    style: EdgeEffect,
+    backdropState: BackdropBlurState,
+    visibilityProgress: () -> Float,
+    navigationHeight: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val effectHeight = calculateBottomEdgeHeight(
+        navigationHeight = navigationHeight,
+        visibilityProgress = visibilityProgress()
+    )
+    val scrimColor = MaterialTheme.colorScheme.surface
+    val effectModifier = when (style) {
+        EdgeEffect.TRANSPARENT -> Modifier
+        EdgeEffect.SCRIM -> Modifier.drawBehind {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, scrimColor)
+                )
+            )
+        }
+        EdgeEffect.BLURRED -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Modifier.backdropBlur(
+                state = backdropState,
+                style = BackdropBlurStyle(
+                    blurRadius = 10.dp,
+                    progressive = BackdropProgressive(
+                        startFraction = 1f,
+                        endFraction = 0f
+                    ),
+                    tint = scrimColor.copy(alpha = 0.4f)
+                )
+            )
+        } else {
+            Modifier
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(effectHeight)
+            .then(effectModifier)
+    )
+}
+
+/** Converts the navigation's negative exit offset into a bounded 1-to-0 visibility value. */
+internal fun calculateBottomEdgeVisibility(
+    offset: Float,
+    offsetLimit: Float,
+): Float {
+    if (offsetLimit >= 0f) return 1f
+    return (1f - offset / offsetLimit).coerceIn(0f, 1f)
+}
+
+/** Collapses the effect without translating its captured content, retaining a 5 dp strip. */
+internal fun calculateBottomEdgeHeight(
+    navigationHeight: Dp,
+    visibilityProgress: Float,
+): Dp {
+    val fullHeight = navigationHeight + BOTTOM_EDGE_FADE_EXTENSION
+    return (fullHeight * visibilityProgress.coerceIn(0f, 1f))
+        .coerceAtLeast(BOTTOM_EDGE_MIN_HEIGHT)
+}
+
+private val BOTTOM_EDGE_FADE_EXTENSION = 24.dp
+private val BOTTOM_EDGE_MIN_HEIGHT = 20.dp
 
 /** Keeps FAB space in the calculation even when it is absent, so the pill never changes width. */
 internal fun calculateFloatingNavigationPillWidth(maxWidth: Dp): Dp =
