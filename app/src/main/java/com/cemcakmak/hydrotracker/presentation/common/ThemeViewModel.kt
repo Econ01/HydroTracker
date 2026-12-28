@@ -35,6 +35,7 @@ import com.cemcakmak.hydrotracker.data.models.WeekStartDay
 import com.cemcakmak.hydrotracker.data.models.AppFont
 import com.cemcakmak.hydrotracker.data.models.NavBarLabelMode
 import com.cemcakmak.hydrotracker.data.models.EdgeEffect
+import com.cemcakmak.hydrotracker.data.models.NavBarColorMode
 import com.cemcakmak.hydrotracker.data.models.NumberAnimationStyle
 import com.cemcakmak.hydrotracker.data.repository.UserRepository
 
@@ -146,6 +147,16 @@ class ThemeViewModel(private val userRepository: UserRepository) : ViewModel() {
         viewModelScope.launch {
             val newPreferences = _themePreferences.value.copy(
                 navBarLabelMode = mode
+            )
+            _themePreferences.value = newPreferences
+            userRepository.updateThemePreferences(newPreferences)
+        }
+    }
+
+    fun setNavBarColorMode(mode: NavBarColorMode) {
+        viewModelScope.launch {
+            val newPreferences = _themePreferences.value.copy(
+                navBarColorMode = mode
             )
             _themePreferences.value = newPreferences
             userRepository.updateThemePreferences(newPreferences)

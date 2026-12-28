@@ -84,7 +84,9 @@ import com.cemcakmak.hydrotracker.data.models.AppFont
 import com.cemcakmak.hydrotracker.data.models.ColorSource
 import com.cemcakmak.hydrotracker.data.models.DarkModePreference
 import com.cemcakmak.hydrotracker.data.models.NavBarLabelMode
+import com.cemcakmak.hydrotracker.data.models.showLabels
 import com.cemcakmak.hydrotracker.data.models.EdgeEffect
+import com.cemcakmak.hydrotracker.data.models.NavBarColorMode
 import com.cemcakmak.hydrotracker.data.models.NumberAnimationStyle
 import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
@@ -106,6 +108,7 @@ fun AppearanceScreen(
     onAppFontChange: (AppFont) -> Unit = {},
     onAutoHideNavBarChange: (Boolean) -> Unit = {},
     onNavBarLabelModeChange: (NavBarLabelMode) -> Unit = {},
+    onNavBarColorModeChange: (NavBarColorMode) -> Unit = {},
     isBlurSupported: Boolean = true,
     onEdgeEffectChange: (EdgeEffect) -> Unit = {},
     onUseBeverageColorsChange: (Boolean) -> Unit = {},
@@ -117,6 +120,7 @@ fun AppearanceScreen(
 ) {
     var showFontSheet by remember { mutableStateOf(false) }
     var showLabelSheet by remember { mutableStateOf(false) }
+    var showNavbarColorSheet by remember { mutableStateOf(false) }
     var showEdgeEffectSheet by remember { mutableStateOf(false) }
 
     val isPreview = LocalInspectionMode.current
@@ -179,7 +183,9 @@ fun AppearanceScreen(
                     autoHide = themePreferences.autoHideNavBar,
                     onAutoHideChange = onAutoHideNavBarChange,
                     labelMode = themePreferences.navBarLabelMode,
-                    onOpenLabelSheet = { showLabelSheet = true }
+                    colorMode = themePreferences.navBarColorMode,
+                    onOpenLabelSheet = { showLabelSheet = true },
+                    onOpenNavbarColorSheet = { showNavbarColorSheet = true }
                 )
 
                 HomeScreenSection(
@@ -221,6 +227,14 @@ fun AppearanceScreen(
                     selected = themePreferences.navBarLabelMode,
                     onSelect = onNavBarLabelModeChange,
                     onDismiss = { showLabelSheet = false }
+                )
+            }
+
+            if (showNavbarColorSheet) {
+                NavColorBottomSheet(
+                    selected = themePreferences.navBarColorMode,
+                    onSelect = onNavBarColorModeChange,
+                    onDismiss = { showNavbarColorSheet = false }
                 )
             }
 
@@ -617,14 +631,16 @@ private fun NavigationBarSection(
     autoHide: Boolean,
     onAutoHideChange: (Boolean) -> Unit,
     labelMode: NavBarLabelMode,
-    onOpenLabelSheet: () -> Unit
+    colorMode: NavBarColorMode,
+    onOpenLabelSheet: () -> Unit,
+    onOpenNavbarColorSheet: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingsSectionHeader(stringResource(R.string.appearance_navbar_header))
         Column {
-            // Auto-hide on scroll (switch row)
-            SettingsGroupCard(index = 0, size = 2) {
+            // Auto-hide on scroll
+            SettingsGroupCard(index = 0, size = 3) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -681,10 +697,10 @@ private fun NavigationBarSection(
                     )
                 }
             }
-            // Labels (opens a bottom sheet)
+            // Labels
             SettingsGroupCard(
                 index = 1,
-                size = 2,
+                size = 3,
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onOpenLabelSheet()
@@ -709,7 +725,53 @@ private fun NavigationBarSection(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = stringResource(labelMode.labelResId),
+                            text = stringResource(
+                                if (labelMode.showLabels) {
+                                    R.string.navbar_label_always
+                                } else {
+                                    R.string.navbar_label_none
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.keyboard_arrow_up_filled),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            // Colour Mode
+            SettingsGroupCard(
+                index = 2,
+                size = 3,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onOpenNavbarColorSheet()
+                }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.format_color_fill_filled),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.appearance_nav_color_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(colorMode.labelResId),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -732,7 +794,13 @@ private fun NavLabelBottomSheet(
     onSelect: (NavBarLabelMode) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     val haptics = LocalHapticFeedback.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -745,7 +813,55 @@ private fun NavLabelBottomSheet(
                 .padding(top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            val modes = NavBarLabelMode.entries
+            val modes = listOf(NavBarLabelMode.ALWAYS, NavBarLabelMode.NONE)
+            modes.forEachIndexed { index, mode ->
+                SelectableOptionCard(
+                    index = index,
+                    size = modes.size,
+                    selected = mode.showLabels == selected.showLabels,
+                    onClick = {
+                        onSelect(mode)
+                        haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    }
+                ) { contentColor ->
+                    Text(
+                        text = stringResource(mode.labelResId),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = contentColor
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NavColorBottomSheet(
+    selected: NavBarColorMode,
+    onSelect: (NavBarColorMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
+    val haptics = LocalHapticFeedback.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            val modes = NavBarColorMode.entries
             modes.forEachIndexed { index, mode ->
                 SelectableOptionCard(
                     index = index,
@@ -902,7 +1018,13 @@ private fun EdgeEffectBottomSheet(
     onSelect: (EdgeEffect) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     val haptics = LocalHapticFeedback.current
     // Hide Blurred where the device can't render it; treat a stored BLURRED as Transparent.
     val options = EdgeEffect.entries.filter { isBlurSupported || it != EdgeEffect.BLURRED }
@@ -1239,7 +1361,13 @@ private fun FontBottomSheet(
     onAppFontChange: (AppFont) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     val haptics = LocalHapticFeedback.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,

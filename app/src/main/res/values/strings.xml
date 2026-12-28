@@ -324,6 +324,7 @@
     <string name="appearance_autohide_title">Auto-hide on scroll</string>
     <string name="appearance_autohide_desc">Hide the bar when scrolling down</string>
     <string name="appearance_labels_title">Labels</string>
+    <string name="appearance_nav_color_title">Colours</string>
     <string name="appearance_home_header">Home screen</string>
     <string name="appearance_feedback_header">Interaction &amp; Feedback</string>
     <string name="appearance_haptics_title">Haptic Feedback</string>
@@ -610,6 +611,10 @@
     <string name="navbar_label_always">Always shown</string>
     <string name="navbar_label_selected">Selected only</string>
     <string name="navbar_label_none">Off</string>
+
+    <!-- Navigation-bar colour mode -->
+    <string name="navbar_color_standard">Standard</string>
+    <string name="navbar_color_vibrant">Vibrant</string>
 
     <!-- Home screen edge effect -->
     <string name="edge_effect_transparent">Transparent</string>

@@ -45,6 +45,7 @@ data class ThemePreferences(
     val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX, // App-wide typeface
     val autoHideNavBar: Boolean = false, // Hide the bottom nav bar when scrolling down
     val navBarLabelMode: NavBarLabelMode = NavBarLabelMode.ALWAYS, // Bottom nav label visibility
+    val navBarColorMode: NavBarColorMode = NavBarColorMode.STANDARD, // Bottom nav color scheme
     val edgeEffect: EdgeEffect = EdgeEffect.BLURRED, // Home screen top edge treatment
     val numberAnimationStyle: NumberAnimationStyle = NumberAnimationStyle.ROLLING, // Numeric text animation style
     val liquidRippleEnabled: Boolean = true // GPU liquid ripple on supported devices
@@ -143,8 +144,18 @@ enum class AppFont(@param:StringRes val labelResId: Int) {
 @Serializable
 enum class NavBarLabelMode(@param:StringRes val labelResId: Int) {
     ALWAYS(R.string.navbar_label_always),    // Show every tab's label
-    SELECTED(R.string.navbar_label_selected),  // Show only the selected tab's label
+    SELECTED(R.string.navbar_label_selected),  // Legacy persisted value; treated as ALWAYS
     NONE(R.string.navbar_label_none)      // No labels
+}
+
+/** Selected-only is retained for DataStore compatibility but now resolves to all labels. */
+val NavBarLabelMode.showLabels: Boolean
+    get() = this != NavBarLabelMode.NONE
+
+@Serializable
+enum class NavBarColorMode(@param:StringRes val labelResId: Int)  {
+    STANDARD(R.string.navbar_color_standard),   // Standard colour scheme
+    VIBRANT(R.string.navbar_color_vibrant),     // Vibrant colour scheme
 }
 
 @Serializable

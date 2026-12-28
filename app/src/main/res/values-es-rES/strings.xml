@@ -297,6 +297,7 @@
     <string name="appearance_autohide_title">Ocultar automáticamente al desplazar</string>
     <string name="appearance_autohide_desc">Esconder la barra al desplazar hacia abajo</string>
     <string name="appearance_labels_title">Etiquetas</string>
+    <string name="appearance_nav_color_title">Colores</string>
     <string name="appearance_home_header">Pantalla Principal</string>
     <string name="appearance_feedback_header">Interacción y Feedback</string>
     <string name="appearance_haptics_title">Feedback háptico</string>
@@ -551,6 +552,8 @@
     <string name="navbar_label_always">Siempre visible</string>
     <string name="navbar_label_selected">Seleccionados únicamente</string>
     <string name="navbar_label_none">Apagado</string>
+    <string name="navbar_color_standard">Estándar</string>
+    <string name="navbar_color_vibrant">Vibrante</string>
     <!-- Home screen edge effect -->
     <string name="edge_effect_transparent">Transparente</string>
     <string name="edge_effect_blurred">Difuminado</string>

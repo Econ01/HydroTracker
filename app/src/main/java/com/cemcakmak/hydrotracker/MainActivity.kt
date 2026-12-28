@@ -598,6 +598,7 @@ fun HydroTrackerApp(
                 onTabSwitch = { wasPop = false },
                 autoHideNavBar = themePreferences.autoHideNavBar,
                 navBarLabelMode = themePreferences.navBarLabelMode,
+                navBarColorMode = themePreferences.navBarColorMode,
                 windowAdaptiveInfo = windowAdaptiveInfo
             ) { paddingValues ->
                 val popBackStack = {
@@ -850,6 +851,7 @@ fun HydroTrackerApp(
                                 onAppFontChange = themeViewModel::setAppFont,
                                 onAutoHideNavBarChange = themeViewModel::setAutoHideNavBar,
                                 onNavBarLabelModeChange = themeViewModel::setNavBarLabelMode,
+                                onNavBarColorModeChange = themeViewModel::setNavBarColorMode,
                                 isBlurSupported = themeViewModel.isBlurSupported(),
                                 onEdgeEffectChange = themeViewModel::setEdgeEffect,
                                 onUseBeverageColorsChange = themeViewModel::setUseBeverageColors,
