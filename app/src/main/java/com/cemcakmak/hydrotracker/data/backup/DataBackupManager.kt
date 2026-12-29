@@ -62,6 +62,38 @@ object DataBackupManager {
     )
 
     /**
+     * Stable, restorable content used to recognize an entry that is already present locally.
+     *
+     * The user-day is excluded because it can be recalculated after a day-boundary preference
+     * change. The effective amount is also excluded because it is derived from the raw amount and
+     * beverage multiplier. All other backup fields participate so distinct drinks remain distinct.
+     * Blank notes are normalized to null because CSV has always persisted them that way.
+     */
+    private data class BackupEntryIdentity(
+        val timestamp: Long,
+        val amount: Double,
+        val beverageType: String,
+        val beverageMultiplier: Double?,
+        val containerType: String,
+        val containerVolume: Double,
+        val note: String?,
+        val iconType: String,
+        val iconName: String
+    )
+
+    private fun BackupEntry.identityKey() = BackupEntryIdentity(
+        timestamp = timestamp,
+        amount = amount,
+        beverageType = beverageType,
+        beverageMultiplier = beverageMultiplier,
+        containerType = containerType,
+        containerVolume = containerVolume,
+        note = note?.takeIf { it.isNotBlank() },
+        iconType = iconType,
+        iconName = iconName
+    )
+
+    /**
      * Export non-hidden HydroTracker entries to the supplied URI.
      */
     suspend fun export(
@@ -110,24 +142,35 @@ object DataBackupManager {
             var imported = 0
             var skipped = 0
 
-            backupEntries.forEach { backupEntry ->
-                val entry = WaterIntakeEntry(
-                    amount = backupEntry.amount,
-                    timestamp = backupEntry.timestamp,
-                    date = backupEntry.date,
-                    containerType = backupEntry.containerType,
-                    containerVolume = backupEntry.containerVolume,
-                    note = backupEntry.note,
-                    beverageType = backupEntry.beverageType,
-                    beverageMultiplier = backupEntry.beverageMultiplier,
-                    iconType = backupEntry.iconType,
-                    iconName = backupEntry.iconName,
-                    source = EntrySource.LOCAL
-                )
+            // Reconcile against the database as it existed before this import. Newly imported rows
+            // must not make later backup rows look like duplicates. Counts, rather than a set,
+            // preserve legitimate entries whose complete backup contents are identical.
+            val remainingExistingEntries = repository.getAllEntriesForBackupImport()
+                .groupingBy { it.toBackupEntry().identityKey() }
+                .eachCount()
+                .toMutableMap()
 
-                if (repository.isDuplicateEntry(entry)) {
+            backupEntries.forEach { backupEntry ->
+                val identityKey = backupEntry.identityKey()
+                val existingCount = remainingExistingEntries[identityKey] ?: 0
+
+                if (existingCount > 0) {
+                    remainingExistingEntries[identityKey] = existingCount - 1
                     skipped++
                 } else {
+                    val entry = WaterIntakeEntry(
+                        amount = backupEntry.amount,
+                        timestamp = backupEntry.timestamp,
+                        date = backupEntry.date,
+                        containerType = backupEntry.containerType,
+                        containerVolume = backupEntry.containerVolume,
+                        note = backupEntry.note,
+                        beverageType = backupEntry.beverageType,
+                        beverageMultiplier = backupEntry.beverageMultiplier,
+                        iconType = backupEntry.iconType,
+                        iconName = backupEntry.iconName,
+                        source = EntrySource.LOCAL
+                    )
                     repository.addImportedWaterEntry(entry)
                     imported++
                 }
@@ -194,12 +237,10 @@ object DataBackupManager {
     }
 
     private fun parseCsv(text: String): List<BackupEntry> {
-        val lines = text.lines().filter { it.isNotBlank() }
-        if (lines.size <= 1) return emptyList()
+        val records = parseCsvRecords(text).filter { record -> record.any { it.isNotBlank() } }
+        if (records.size <= 1) return emptyList()
 
-        val dataLines = lines.drop(1)
-        return dataLines.map { line ->
-            val values = parseCsvLine(line)
+        return records.drop(1).map { values ->
             BackupEntry(
                 timestamp = values[0].toLong(),
                 date = values[1],
@@ -225,35 +266,48 @@ object DataBackupManager {
         }
     }
 
-    private fun parseCsvLine(line: String): List<String> {
-        val result = mutableListOf<String>()
+    /** Parses CSV records without treating quoted newlines as record boundaries. */
+    private fun parseCsvRecords(text: String): List<List<String>> {
+        val records = mutableListOf<List<String>>()
+        var record = mutableListOf<String>()
         val current = StringBuilder()
         var inQuotes = false
         var i = 0
-        while (i < line.length) {
-            when (val char = line[i]) {
-                '"' -> {
-                    if (inQuotes && i + 1 < line.length && line[i + 1] == '"') {
+
+        while (i < text.length) {
+            val char = text[i]
+            when {
+                char == '"' -> {
+                    if (inQuotes && i + 1 < text.length && text[i + 1] == '"') {
                         current.append('"')
                         i++
                     } else {
                         inQuotes = !inQuotes
                     }
                 }
-                ',' -> {
-                    if (inQuotes) {
-                        current.append(char)
-                    } else {
-                        result.add(current.toString())
-                        current.clear()
+                char == ',' && !inQuotes -> {
+                    record.add(current.toString())
+                    current.clear()
+                }
+                (char == '\n' || char == '\r') && !inQuotes -> {
+                    record.add(current.toString())
+                    current.clear()
+                    records.add(record)
+                    record = mutableListOf()
+                    if (char == '\r' && i + 1 < text.length && text[i + 1] == '\n') {
+                        i++
                     }
                 }
                 else -> current.append(char)
             }
             i++
         }
-        result.add(current.toString())
-        return result
+
+        if (current.isNotEmpty() || record.isNotEmpty()) {
+            record.add(current.toString())
+            records.add(record)
+        }
+        return records
     }
 
     data class DataImportResult(

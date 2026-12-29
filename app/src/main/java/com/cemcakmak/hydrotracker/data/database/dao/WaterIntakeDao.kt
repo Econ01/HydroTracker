@@ -43,11 +43,17 @@ interface WaterIntakeDao {
     @Query("SELECT COUNT(DISTINCT date) FROM water_intake_entries WHERE is_hidden = 0")
     fun getTrackedDaysCount(): Flow<Int>
 
-    @Query("SELECT * FROM water_intake_entries WHERE is_hidden = 0 ORDER BY timestamp DESC")
+    @Query("SELECT * FROM water_intake_entries WHERE is_hidden = 0 AND source IN ('LOCAL', 'HEALTH_CONNECT_RESTORED') ORDER BY timestamp DESC")
     suspend fun getAllEntriesForExportSync(): List<WaterIntakeEntry>
 
     @Query("SELECT * FROM water_intake_entries ORDER BY timestamp DESC")
     suspend fun getAllEntriesSync(): List<WaterIntakeEntry>
+
+    @Query("SELECT * FROM water_intake_entries WHERE timestamp BETWEEN :startTimestamp AND :endTimestamp ORDER BY timestamp DESC")
+    suspend fun getAllEntriesInTimeRange(startTimestamp: Long, endTimestamp: Long): List<WaterIntakeEntry>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM water_intake_entries WHERE health_connect_record_id = :recordId)")
+    suspend fun hasHealthConnectRecordId(recordId: String): Boolean
 
     @Update
     suspend fun updateEntry(entry: WaterIntakeEntry)

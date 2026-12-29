@@ -1,0 +1,1 @@
+Fixed backup and Health Connect restores leaving out drinks logged close together. Restoring the same backup again now avoids duplicates. Improved handling of CSV backups with notes spanning multiple lines. Backups now include only drinks recorded by HydroTracker, with better restore reliability.

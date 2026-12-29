@@ -17,6 +17,8 @@ import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.seconds
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +96,18 @@ class WaterIntakeDaoTest {
         } finally {
             collector.cancel()
         }
+    }
+
+    @Test
+    fun `Health Connect ID lookup includes hidden entries on every user-day`() = runBlocking {
+        dao.insertEntry(
+            entry(date = "2026-12-24", isHidden = true).copy(
+                healthConnectRecordId = "stable-record-id"
+            )
+        )
+
+        assertTrue(dao.hasHealthConnectRecordId("stable-record-id"))
+        assertFalse(dao.hasHealthConnectRecordId("different-record-id"))
     }
 
     private suspend fun Channel<Int>.receiveWithTimeout(): Int = withTimeout(5.seconds) {

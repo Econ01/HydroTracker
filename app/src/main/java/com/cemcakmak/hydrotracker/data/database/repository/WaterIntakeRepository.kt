@@ -58,6 +58,7 @@ class WaterIntakeRepository(
 
     companion object {
         private const val TAG = "WaterIntakeRepository"
+        internal const val HEALTH_CONNECT_DUPLICATE_TIME_WINDOW_MILLIS = 5 * 60 * 1000L
     }
 
     // Get today's user day string based on the configured day boundary.
@@ -305,26 +306,37 @@ class WaterIntakeRepository(
     }
 
     /**
-     * Check whether an entry already exists locally using the same Health Connect record ID or
-     * timestamp/amount window used during Health Connect import.
+     * Returns every stored entry for backup reconciliation, including hidden and external entries.
+     * Hidden entries must participate so restoring a backup does not make a hidden entry visible.
      */
-    suspend fun isDuplicateEntry(entry: WaterIntakeEntry): Boolean = withContext(Dispatchers.IO) {
-        val existingEntries = waterIntakeDao.getAllEntriesForDateSync(entry.date)
+    suspend fun getAllEntriesForBackupImport(): List<WaterIntakeEntry> = withContext(Dispatchers.IO) {
+        waterIntakeDao.getAllEntriesSync()
+    }
 
-        if (entry.healthConnectRecordId != null) {
-            if (existingEntries.any { it.healthConnectRecordId == entry.healthConnectRecordId }) {
-                return@withContext true
-            }
+    /** Returns whether the stable Health Connect identity already exists on any user-day. */
+    suspend fun hasHealthConnectRecordId(recordId: String): Boolean = withContext(Dispatchers.IO) {
+        waterIntakeDao.hasHealthConnectRecordId(recordId)
+    }
+
+    /**
+     * Returns all entries within the legacy Health Connect fuzzy time window, regardless of user-day.
+     * Timestamp bounds are saturated so even corrupt extreme timestamps cannot overflow the query.
+     */
+    suspend fun getAllEntriesForHealthConnectDuplicateCheck(
+        timestamp: Long
+    ): List<WaterIntakeEntry> = withContext(Dispatchers.IO) {
+        val window = HEALTH_CONNECT_DUPLICATE_TIME_WINDOW_MILLIS
+        val startTimestamp = if (timestamp < Long.MIN_VALUE + window) {
+            Long.MIN_VALUE
+        } else {
+            timestamp - window
         }
-
-        val timeWindow = 5 * 60 * 1000L
-        val amountTolerance = 10.0
-
-        existingEntries.any { existing ->
-            val timeDiff = kotlin.math.abs(existing.timestamp - entry.timestamp)
-            val amountDiff = kotlin.math.abs(existing.getEffectiveHydrationAmount() - entry.getEffectiveHydrationAmount())
-            timeDiff <= timeWindow && amountDiff <= amountTolerance
+        val endTimestamp = if (timestamp > Long.MAX_VALUE - window) {
+            Long.MAX_VALUE
+        } else {
+            timestamp + window
         }
+        waterIntakeDao.getAllEntriesInTimeRange(startTimestamp, endTimestamp)
     }
 
     suspend fun updateWaterIntake(oldEntry: WaterIntakeEntry, newEntry: WaterIntakeEntry): Result<Unit> = withContext(Dispatchers.IO) {
@@ -444,10 +456,6 @@ class WaterIntakeRepository(
         withContext(Dispatchers.IO) {
             waterIntakeDao.getMostUsedQuickAddCombos(limit)
         }
-
-    suspend fun getAllEntriesForDate(date: String): List<WaterIntakeEntry> = withContext(Dispatchers.IO) {
-        waterIntakeDao.getAllEntriesForDateSync(date)
-    }
 
     /**
      * Observe all non-hidden water intake entries for a specific calendar date.
@@ -782,7 +790,7 @@ class WaterIntakeRepository(
                     }
 
                     // Choose container type and amount
-                    val (containerName, baseAmount) = containerTypes.random()
+                    val [containerName, baseAmount] = containerTypes.random()
                     val amount = baseAmount + random.nextFloat() * 50 - 25 // Add some variation
 
                     // Ensure we don't exceed the daily target too much

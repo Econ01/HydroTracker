@@ -1594,6 +1594,10 @@ private class PreviewWaterIntakeDao : WaterIntakeDao {
         previewEntries
     override suspend fun getAllEntriesForExportSync(): List<WaterIntakeEntry> = previewEntries
     override suspend fun getAllEntriesSync(): List<WaterIntakeEntry> = previewEntries
+    override suspend fun getAllEntriesInTimeRange(startTimestamp: Long, endTimestamp: Long): List<WaterIntakeEntry> =
+        previewEntries.filter { it.timestamp in startTimestamp..endTimestamp }
+    override suspend fun hasHealthConnectRecordId(recordId: String): Boolean =
+        previewEntries.any { it.healthConnectRecordId == recordId }
     override suspend fun deleteEntriesBefore(timestampMillis: Long) {}
     override suspend fun countEntriesBefore(timestampMillis: Long): Int = previewEntries.size
     override fun getTotalIntakeForDate(date: String): Flow<Double> = flowOf(1350.0)

@@ -6,6 +6,7 @@ import com.cemcakmak.hydrotracker.BuildConfig
 import com.cemcakmak.hydrotracker.data.database.entities.WaterIntakeEntry
 import com.cemcakmak.hydrotracker.data.repository.UserRepository
 import com.cemcakmak.hydrotracker.data.database.repository.WaterIntakeRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,6 +89,8 @@ object HealthConnectSyncManager {
                     Log.e(TAG, "Failed entry: amount=${entry.amount}ml, timestamp=${entry.timestamp}")
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "💥 Unexpected error during Health Connect sync", e)
                 Log.e(TAG, "Entry details: amount=${entry.amount}ml, date=${entry.date}")
@@ -179,6 +182,8 @@ object HealthConnectSyncManager {
                                 Log.e(TAG, "❌ Failed to import: ${result.exceptionOrNull()?.message}")
                             }
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.e(TAG, "❌ Error processing record: ${e.message}")
                         errorCount++
@@ -196,6 +201,8 @@ object HealthConnectSyncManager {
                     userRepository.updateLastHealthConnectImportTime(now)
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "💥 Unexpected error during Health Connect import", e)
                 onImportComplete(0, 1)
@@ -246,6 +253,8 @@ object HealthConnectSyncManager {
                     }
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "❌ Error during app launch sync", e)
             }
@@ -344,6 +353,8 @@ object HealthConnectSyncManager {
                                 Log.e(TAG, "❌ Failed to restore entry: ${addResult.exceptionOrNull()?.message}")
                             }
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.e(TAG, "❌ Error processing HydroTracker record: ${e.message}")
                     }
@@ -356,6 +367,8 @@ object HealthConnectSyncManager {
                     _lastSyncTime.value = System.currentTimeMillis()
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "💥 Unexpected error during HydroTracker history restore", e)
                 onComplete(0, 0)
@@ -431,6 +444,8 @@ object HealthConnectSyncManager {
                     Log.e(TAG, "❌ Failed to sync updated entry: ${addResult.exceptionOrNull()?.message}")
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "💥 Unexpected error during update sync", e)
             } finally {
@@ -500,6 +515,8 @@ object HealthConnectSyncManager {
                     Log.e(TAG, "❌ Failed to delete entry from Health Connect: ${result.exceptionOrNull()?.message}")
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "💥 Error during Health Connect delete", e)
             } finally {
@@ -509,68 +526,34 @@ object HealthConnectSyncManager {
     }
 
     /**
-     * Check if an entry is a potential duplicate based on timestamp and amount
-     * Uses a tolerance window to account for slight time differences
+     * Check if an entry is a potential duplicate based on its stable identity or timestamp/amount.
      *
-     * ARCHITECTURAL NOTE: This function uses the stored [WaterIntakeEntry.date] field (user-day) as the
-     * single source of truth for date-based queries. It does NOT recompute the date from
-     * the timestamp to avoid inconsistencies with UserDayCalculator logic. Time display
-     * formatting is a UI concern and must remain separate from deduplication logic.
+     * Stable Health Connect IDs are checked across the whole database so a user-day recalculation
+     * cannot cause a record to be imported twice. The fuzzy fallback queries by timestamp for the
+     * same reason and is used only when at least one side has no stable ID.
      */
     private suspend fun checkForDuplicate(repository: WaterIntakeRepository, newEntry: WaterIntakeEntry): Boolean {
         return try {
-            // Use the entry's pre-computed date field (user-day) as the single source of truth.
-            // Recomputing from timestamp via toLocalDate() would produce a different result
-            // for entries before the configured day boundary, causing us to query the wrong date.
-            val entryDate = newEntry.date
-
-            // Get all entries for the same user-day (including hidden ones to prevent re-import)
-            val existingEntries = repository.getAllEntriesForDate(entryDate)
-
-            Log.d(TAG, "🔍 Duplicate check for ${newEntry.amount}ml at ${newEntry.timestamp} (date=$entryDate): found ${existingEntries.size} existing entries on same user-day")
-
-            // Fast-path: exact healthConnectRecordId match
-            if (newEntry.healthConnectRecordId != null) {
-                val idMatch = existingEntries.find { it.healthConnectRecordId == newEntry.healthConnectRecordId }
-                if (idMatch != null) {
-                    Log.i(TAG, "⚠️ Exact duplicate by Health Connect record ID: ${newEntry.healthConnectRecordId}")
-                    return true
-                }
+            val recordId = newEntry.healthConnectRecordId
+            if (recordId != null && repository.hasHealthConnectRecordId(recordId)) {
+                Log.i(TAG, "⚠️ Exact duplicate by Health Connect record ID: $recordId")
+                return true
             }
 
-            // Check for duplicates within a 5-minute window with similar effective hydration amounts
-            val timeWindow = 5 * 60 * 1000L // 5 minutes in milliseconds
-            val amountTolerance = 10.0 // ±10ml
+            val existingEntries = repository.getAllEntriesForHealthConnectDuplicateCheck(newEntry.timestamp)
+            Log.d(TAG, "🔍 Duplicate check for ${newEntry.amount}ml at ${newEntry.timestamp}: found ${existingEntries.size} existing entries in the fuzzy time window")
 
-            val isDuplicate = existingEntries.any { existing ->
-                // Compare effective hydration amounts, not raw amounts.
-                // When writing to Health Connect we store the effective amount (raw * multiplier).
-                // When restoring, newEntry.amount IS the effective amount from Health Connect.
-                // existing.amount is the raw amount stored locally, so we must convert it.
-                val existingEffectiveAmount = existing.getEffectiveHydrationAmount()
-                val timeDiff = kotlin.math.abs(existing.timestamp - newEntry.timestamp)
-                val amountDiff = kotlin.math.abs(existingEffectiveAmount - newEntry.amount)
-
-                val isTimeMatch = timeDiff <= timeWindow
-                val isAmountMatch = amountDiff <= amountTolerance
-
-                Log.d(TAG, "   vs existing ${existing.amount}ml (effective=${existingEffectiveAmount}) at ${existing.timestamp}: timeDiff=${timeDiff}ms, amountDiff=${amountDiff}ml, timeMatch=$isTimeMatch, amountMatch=$isAmountMatch")
-
-                if (isTimeMatch && isAmountMatch) {
-                    Log.d(TAG, "🔍 Potential duplicate found: existing ${existing.amount}ml (effective=${existingEffectiveAmount}) at ${existing.timestamp}, new ${newEntry.amount}ml at ${newEntry.timestamp}")
-                    true
-                } else {
-                    false
-                }
-            }
+            val isDuplicate = hasHealthConnectDuplicate(existingEntries, newEntry)
 
             if (isDuplicate) {
-                Log.i(TAG, "⚠️ Duplicate entry detected and skipped: ${newEntry.amount}ml at ${newEntry.timestamp} (date=$entryDate)")
+                Log.i(TAG, "⚠️ Duplicate entry detected and skipped: ${newEntry.amount}ml at ${newEntry.timestamp}")
             } else {
-                Log.d(TAG, "✅ No duplicate found for ${newEntry.amount}ml at ${newEntry.timestamp} (date=$entryDate)")
+                Log.d(TAG, "✅ No duplicate found for ${newEntry.amount}ml at ${newEntry.timestamp}")
             }
 
             isDuplicate
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "❌ Error checking for duplicates", e)
             false // If we can't check, don't block the import
@@ -590,6 +573,8 @@ object HealthConnectSyncManager {
 
             Log.i(TAG, "✅ Successfully imported entry with ID: $entryId")
             Result.success(entryId)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "❌ Failed to import entry to database", e)
             Result.failure(e)
@@ -645,9 +630,39 @@ object HealthConnectSyncManager {
                 Log.w(TAG, "🚫 No matching record found")
                 null
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "❌ Error searching for Health Connect record", e)
             null
+        }
+    }
+}
+
+/**
+ * Returns whether [newEntry] duplicates one of [existingEntries].
+ *
+ * Two different, non-null Health Connect IDs represent distinct records and must never be merged
+ * by the fuzzy fallback. If either side lacks an ID, retain the legacy tolerance for records
+ * imported before stable IDs were stored. Health Connect volumes are effective hydration amounts,
+ * so existing local raw amounts are converted before comparison.
+ */
+internal fun hasHealthConnectDuplicate(
+    existingEntries: List<WaterIntakeEntry>,
+    newEntry: WaterIntakeEntry
+): Boolean {
+    val newRecordId = newEntry.healthConnectRecordId
+    return existingEntries.any { existing ->
+        val existingRecordId = existing.healthConnectRecordId
+        if (newRecordId != null && existingRecordId != null) {
+            newRecordId == existingRecordId
+        } else {
+            val timeDiff = kotlin.math.abs(existing.timestamp - newEntry.timestamp)
+            val amountDiff = kotlin.math.abs(
+                existing.getEffectiveHydrationAmount() - newEntry.amount
+            )
+            timeDiff <= WaterIntakeRepository.HEALTH_CONNECT_DUPLICATE_TIME_WINDOW_MILLIS &&
+                amountDiff <= 10.0
         }
     }
 }
