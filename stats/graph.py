@@ -284,7 +284,7 @@ def plot_graphs(stars_data, download_data, output_file):
     else:
         ax1.text(0.5, 0.5, "No Data", ha='center', va='center')
     
-    ax1.set_title("Total Downloads", fontsize=14, fontweight='bold', color='#333333')
+    ax1.set_title("GitHub Release Downloads", fontsize=14, fontweight='bold', color='#333333')
 
     # Plot Stars
     color_stars = '#800000'
@@ -296,7 +296,7 @@ def plot_graphs(stars_data, download_data, output_file):
     else:
         ax2.text(0.5, 0.5, "No Data", ha='center', va='center')
 
-    ax2.set_title("Stars", fontsize=14, fontweight='bold', color='#333333')
+    ax2.set_title("GitHub Stars", fontsize=14, fontweight='bold', color='#333333')
 
     plt.tight_layout()
     
