@@ -298,7 +298,7 @@
     <string name="appearance_autohide_desc">Masque la barre lors du défilement vers le bas</string>
     <string name="appearance_labels_title">Étiquettes</string>
     <string name="appearance_nav_style_title">Style</string>
-    <string name="appearance_nav_color_title">Couleurs</string>
+    <string name="appearance_nav_color_title">Colours</string>
     <string name="appearance_home_header">Écran d\'accueil</string>
     <string name="appearance_feedback_header">Interaction &amp; Feedback</string>
     <string name="appearance_haptics_title">Retour Haptique</string>
@@ -553,10 +553,12 @@
     <string name="navbar_label_always">Toujours affiché</string>
     <string name="navbar_label_selected">Sélectionnés uniquement</string>
     <string name="navbar_label_none">Off</string>
+    <!-- Navigation-bar colour mode -->
     <string name="navbar_color_standard">Standard</string>
-    <string name="navbar_color_vibrant">Éclatant</string>
-    <string name="navbar_style_classic">Classique</string>
-    <string name="navbar_style_floating">Flottant</string>
+    <string name="navbar_color_vibrant">Vibrant</string>
+    <!-- Navigation-bar presentation style -->
+    <string name="navbar_style_classic">Classic</string>
+    <string name="navbar_style_floating">Floating</string>
     <!-- Home screen edge effect -->
     <string name="edge_effect_transparent">Transparent</string>
     <string name="edge_effect_blurred">Flouté</string>
