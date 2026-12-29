@@ -1,19 +1,19 @@
 {
   "languages": {
     "de-DE": {
-      "translated": 47,
+      "translated": 46,
       "approved": 14
     },
     "es-ES": {
-      "translated": 98,
+      "translated": 97,
       "approved": 0
     },
     "fr-FR": {
-      "translated": 98,
+      "translated": 97,
       "approved": 0
     },
     "pt-PT": {
-      "translated": 8,
+      "translated": 7,
       "approved": 0
     },
     "ru-RU": {
@@ -25,7 +25,7 @@
       "approved": 21
     },
     "zh-CN": {
-      "translated": 96,
+      "translated": 95,
       "approved": 0
     }
   }
