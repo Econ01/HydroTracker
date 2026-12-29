@@ -139,12 +139,16 @@ You can find the scientific sources in the app's **Sources & Research** screen o
 
 <div align="center">
   <h3>Support this Project</h3>
-  <a href="https://www.buymeacoffee.com/thegadgetgeek">
-    <img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee" />
+  <a href="https://github.com/sponsors/Econ01">
+    <img src="https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" />
   </a>
   &nbsp;
   <a href="https://www.paypal.me/cmckmk">
     <img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" />
+  </a>
+  &nbsp;
+  <a href="https://www.buymeacoffee.com/thegadgetgeek">
+    <img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee" />
   </a>
 </div>
 
