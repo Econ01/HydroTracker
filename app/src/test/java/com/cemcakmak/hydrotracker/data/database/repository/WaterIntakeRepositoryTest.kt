@@ -10,11 +10,14 @@ import com.cemcakmak.hydrotracker.data.database.dao.DailySummaryDao
 import com.cemcakmak.hydrotracker.data.database.entities.DailySummary
 import com.cemcakmak.hydrotracker.data.database.entities.WaterIntakeEntry
 import com.cemcakmak.hydrotracker.data.repository.UserRepository
+import com.cemcakmak.hydrotracker.health.hasHealthConnectDuplicate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,6 +75,88 @@ class WaterIntakeRepositoryTest {
             runBlocking {
                 repository.updateWaterIntakeEntry(entry.copy(id = entryId))
             }
+        }
+    }
+
+    @Test
+    fun `legacy Health Connect duplicate check spans recalculated user days`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val repository = WaterIntakeRepository(
+            waterIntakeDao = database.waterIntakeDao(),
+            dailySummaryDao = database.dailySummaryDao(),
+            userRepository = UserRepository(context),
+            context = context
+        )
+        val existing = WaterIntakeEntry(
+            amount = 250.0,
+            timestamp = 1_780_000_000_000L,
+            date = "2026-12-23",
+            containerType = "Glass",
+            containerVolume = 250.0,
+            beverageType = "WATER"
+        )
+        val incoming = existing.copy(
+            timestamp = existing.timestamp + 3 * 60 * 1000L,
+            date = "2026-12-24"
+        )
+
+        runBlocking {
+            database.waterIntakeDao().insertEntry(existing)
+            val candidates = repository.getAllEntriesForHealthConnectDuplicateCheck(
+                incoming.timestamp
+            )
+
+            assertTrue(hasHealthConnectDuplicate(candidates, incoming))
+        }
+    }
+
+    @Test
+    fun `Health Connect candidate query includes boundaries and saturates extremes`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val repository = WaterIntakeRepository(
+            waterIntakeDao = database.waterIntakeDao(),
+            dailySummaryDao = database.dailySummaryDao(),
+            userRepository = UserRepository(context),
+            context = context
+        )
+        val baseTimestamp = 1_780_000_000_000L
+        val window = WaterIntakeRepository.HEALTH_CONNECT_DUPLICATE_TIME_WINDOW_MILLIS
+        fun entry(timestamp: Long) = WaterIntakeEntry(
+            amount = 250.0,
+            timestamp = timestamp,
+            date = "2026-12-24",
+            containerType = "Glass",
+            containerVolume = 250.0,
+            beverageType = "WATER"
+        )
+
+        runBlocking {
+            database.waterIntakeDao().insertEntries(
+                listOf(
+                    entry(baseTimestamp - window),
+                    entry(baseTimestamp + window),
+                    entry(baseTimestamp + window + 1),
+                    entry(Long.MIN_VALUE),
+                    entry(Long.MAX_VALUE)
+                )
+            )
+
+            val boundedCandidates = repository.getAllEntriesForHealthConnectDuplicateCheck(
+                baseTimestamp
+            )
+            val minimumCandidates = repository.getAllEntriesForHealthConnectDuplicateCheck(
+                Long.MIN_VALUE
+            )
+            val maximumCandidates = repository.getAllEntriesForHealthConnectDuplicateCheck(
+                Long.MAX_VALUE
+            )
+
+            assertEquals(
+                setOf(baseTimestamp - window, baseTimestamp + window),
+                boundedCandidates.map { it.timestamp }.toSet()
+            )
+            assertEquals(listOf(Long.MIN_VALUE), minimumCandidates.map { it.timestamp })
+            assertEquals(listOf(Long.MAX_VALUE), maximumCandidates.map { it.timestamp })
         }
     }
 }
