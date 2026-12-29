@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>A modern and private water intake tracking application</strong><br>
-  No Ads, No Subscription, No Tracking
+  <strong>A modern, privacy-first hydration tracker for Android</strong><br>
+  Free and open source. No ads, subscriptions, or usage tracking.
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="https://github.com/Econ01/HydroTracker/actions/workflows/unit-tests.yml"><img src="https://github.com/Econ01/HydroTracker/actions/workflows/unit-tests.yml/badge.svg" alt="Unit Tests"></a>
-  <img src="https://img.shields.io/github/downloads/Econ01/HydroTracker/total?color=blue&label=Downloads" alt="Downloads"/>
+  <img src="https://img.shields.io/github/downloads/Econ01/HydroTracker/total?color=blue&label=GitHub%20Downloads" alt="GitHub Downloads"/>
   <a href="https://crowdin.com/project/hydrotracker"><img src="https://badges.crowdin.net/hydrotracker/localized.svg" alt="Localisation"></a>
 </p>
 
@@ -35,65 +35,72 @@
 
 ## Features
 
-### Core Functionality
-- Daily Water Tracking
-- Multiple Beverage Types
-- Smart Goal Calculation
-- Real-Time Progress Tracking
-- Intelligent Reminders
+### Hydration Tracking & Goals
+- **Quick Logging:** Record pre-set containers or custom amounts with real-time progress towards your daily goal
+- **Custom Beverages & Containers:** Create custom beverages with hydration multipliers and manage reusable container presets
+- **Smart Goal Calculation:** Personalised daily targets based on your profile, activity level, and preferred hydration standard
 
-### Analytics & History
+### History & Statistics
 - **Comprehensive Statistics:** Daily totals, averages, largest intakes, and time-based insights
-- **Multiple View Modes:** Weekly bar charts, monthly heatmaps, and yearly activity calendars
-- **Streak Tracking:** Monitor consecutive days of goal achievement
-- **Success Metrics:** Track total liters consumed, success rate percentages, and goals met
-- **Historical Navigation:** Browse past weeks, months, and years with interactive visualizations
+- **Interactive History:** Weekly bar charts, monthly heatmaps, and yearly activity calendars with navigation through past periods
+- **Streaks & Success Metrics:** Track consecutive goal days, total litres consumed, success rates, and goals met
+- **Detailed Breakdowns:** Explore beverage and container usage, goal achievement, and daily details
 
 ### Health Connect Integration
-- **Health Platform Sync:** Read and write hydration data to Android Health Connect.
-- **Multi-App Support:** Import data from Samsung Health, Google Fit, Fitbit, Garmin, Strava, and other health apps (*As long as they use Health Connect API*)
-- **External Entry Management:** Identify and manage entries from different sources. The app can **read** messy data from other apps that you have
+- **Two-Way Sync:** Read and write hydration records through Android Health Connect
+- **Multi-App Import:** Import compatible records from other Health Connect apps while distinguishing external entries from HydroTracker data
+- **Restore Support:** Restore HydroTracker entries from Health Connect after reinstalling the app
 
 ### Home Screen Widgets
-- **Adaptive Hydration Widget:** Progress ring for 1x1, linear progress for short sizes, and ring plus quick-add cards for larger sizes
+- **Adaptive Hydration Widget:** Progress ring for 1×1, linear progress for short sizes, and ring plus quick-add cards for larger sizes
 - **Quick Add Widget:** One to three resizable quick-action buttons using your pinned or most-used combinations
 - Dynamic theming, transparent/pure-colour backgrounds, and real-time updates shared by both widgets
 
 ### Smart Notifications
 - **Context-Aware Reminders:** Intelligent notifications that respect your sleep schedule
-- **Adaptive Scheduling:** Automatic reminder intervals based on your wake/sleep times
-- **Goal-Based Logic:** Stops reminders once daily goal is achieved
+- **Adaptive Scheduling:** Automatic reminder intervals based on your wake/sleep times and remaining hydration needs
+- **Goal & Pause Controls:** Stop reminders when your goal is reached or after two consecutive ignored reminders, with manual pause and resume controls
 - **Boot Persistence:** Notifications automatically resume after device restart
 
-### Personalization & Themes
-- Material 3 Expressive Design
-- Dark Mode Options
-- Dynamic Colors
-- And some extra stuff 😏
+### Personalisation & Display
+- **Adaptive Layouts:** Material 3 Expressive design optimised for phones, tablets, and foldables
+- **Themes & Colours:** Material You dynamic colours, and pure-black AMOLED option
+- **Fonts & Interaction:** Custom fonts, navigation preferences, animation options, and haptic feedback
+- **Locale & Units:** Language selection, metric/British Imperial/US Customary units, date formats, and week-start preferences
+
+### Privacy & Data Control
+- **Local-First Storage:** Keep hydration data on your device, with no accounts or usage tracking
+- **CSV & JSON Support:** Export and import entries with automatic duplicate detection
+- **Selective Deletion:** Remove entries before a chosen date, local data only, Health Connect data only, or everything
 
 ### Scientific Foundation
 - **Evidence-Based Multipliers:** Hydration effectiveness based on peer-reviewed Beverage Hydration Index (BHI) research
 - **International Standards:** Support for EFSA (European) and IOM (US) hydration guidelines
-- **Activity-Based Adjustments:** Multipliers from 1.0x to 1.5x based on activity level
-- **Beverage Science:** Accurate hydration calculations for different beverage types (Sports Drinks 1.1x, Milk 1.5x, ORS 1.5x, Juice 1.3x)
+- **Activity-Based Adjustments:** Add 0–800 ml based on activity level, with optional weight-based goal calculation
+- **Beverage Science:** Hydration estimates for different beverage types (Sports Drinks 1.1x, Milk 1.5x, ORS 1.5x, Juice 1.3x)
 
-You can find all of the source inside the **settings page** of the app or from [here](app/src/main/assets/sources.md).
+You can find the scientific sources in the app's **Sources & Research** screen or in [sources.md](app/src/main/assets/sources.md).
 
 ---
 
 ## Screenshots
 
+### Phone
+
 <p align="center">
-  <img src="screenshots/onboarding.png" alt="Onboarding Flow" width="200">
-  <img src="screenshots/home-screen.png" alt="Home Screen" width="200">
-  <img src="screenshots/add-water.png" alt="Add Water" width="200">
-  <img src="screenshots/analytics.png" alt="Analytics" width="200">
+  <img src="screenshots/home-light.jpg" alt="Home screen in light mode" width="160">
+  <img src="screenshots/history.jpg" alt="Weekly hydration history" width="160">
+  <img src="screenshots/statistics.jpg" alt="Hydration statistics" width="160">
+  <img src="screenshots/hydration_and_health.jpg" alt="Hydration and Health Connect settings" width="160">
+  <img src="screenshots/home-dark.jpg" alt="Home screen in dark mode" width="160">
 </p>
 
-### Themes & Notifications
-| Light Mode | Dark Mode | Notification |
-|-----------|----------------|--------------|
-| <img src="screenshots/home-screen.png" alt="Light Mode" width="180"> | <img src="screenshots/dark.png" alt="Dark Mode" width="180"> | <img src="screenshots/notification.png" alt="Notification" width="180"> |
+### Foldable Layouts
+
+<p align="center">
+  <img src="screenshots/history-fold.png" alt="Monthly history on a foldable device" width="400">
+  <img src="screenshots/statistics-fold.png" alt="Statistics overview on a foldable device" width="400">
+</p>
 
 *Current visuals of the app might differ from these screenshots.*
 
@@ -105,11 +112,9 @@ You can find all of the source inside the **settings page** of the app or from [
   <a href="https://play.google.com/store/apps/details?id=com.cemcakmak.hydrotracker">
     <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80">
   </a>
-  <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" style="opacity: 0.4; filter: grayscale(100%);">
-</p>
-
-<p align="center">
-  <em>F-Droid release coming soon</em>
+  <a href="https://f-droid.org/packages/com.cemcakmak.hydrotracker/">
+    <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">
+  </a>
 </p>
 
 <p align="center">
@@ -129,7 +134,8 @@ You can find all of the source inside the **settings page** of the app or from [
 ## Support
 
 ### Get Help
-- **Bug Reports & Feature Requests** - [GitHub Issues](https://github.com/Econ01/HydroTracker/issues)
+- **Questions & Discussion** — [GitHub Discussions](https://github.com/Econ01/HydroTracker/discussions)
+- **Bug Reports & Feature Requests** — [GitHub Issues](https://github.com/Econ01/HydroTracker/issues)
 
 <div align="center">
   <h3>Support this Project</h3>
@@ -156,17 +162,12 @@ We welcome contributions! Please read our [CONTRIBUTING.md](CONTRIBUTING.md) gui
 
 ---
 
-## Acknowledgments
+## Project Statistics
 
-### Research & Science
-Beverage hydration effectiveness based on peer-reviewed research:
-- "A randomized trial to assess the potential of different beverages to affect hydration status" (American Journal of Clinical Nutrition)
-- Beverage Hydration Index (BHI) methodology
-- EFSA (European Food Safety Authority) hydration guidelines
-- IOM (Institute of Medicine) dietary reference intakes
+GitHub release downloads and repository stars, automatically updated daily. Google Play and F-Droid figures are not included.
 
 <p align="center">
-  <img src="stats/overview.png" alt="Project Stats" width="800">
+  <img src="stats/overview.png" alt="GitHub release downloads and star history" width="800">
 </p>
 
 
