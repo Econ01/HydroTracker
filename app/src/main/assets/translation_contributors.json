@@ -116,6 +116,19 @@
       "approvedWords": 0
     },
     {
+      "id": 17914089,
+      "name": "Andrey Belyaev (centuriofortis)",
+      "username": "centuriofortis",
+      "languages": [
+        {
+          "id": "ru",
+          "name": "Russian"
+        }
+      ],
+      "translatedWords": 159,
+      "approvedWords": 0
+    },
+    {
       "id": 17949133,
       "name": "REMOVED_USER",
       "username": "REMOVED_USER",
@@ -153,19 +166,6 @@
       ],
       "translatedWords": 114,
       "approvedWords": 476
-    },
-    {
-      "id": 17914089,
-      "name": "Andrey Belyaev (centuriofortis)",
-      "username": "centuriofortis",
-      "languages": [
-        {
-          "id": "ru",
-          "name": "Russian"
-        }
-      ],
-      "translatedWords": 106,
-      "approvedWords": 0
     },
     {
       "id": 17777861,
@@ -300,6 +300,14 @@
           "name": "French"
         }
       ],
+      "translatedWords": 0,
+      "approvedWords": 0
+    },
+    {
+      "id": 18059091,
+      "name": "Mill in Giallo (millingiallo)",
+      "username": "millingiallo",
+      "languages": [],
       "translatedWords": 0,
       "approvedWords": 0
     },
