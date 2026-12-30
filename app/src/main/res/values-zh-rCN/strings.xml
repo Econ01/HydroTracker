@@ -349,6 +349,8 @@
     <string name="notif_fun_facts">每日饮水报告</string>
     <string name="notif_fun_facts_active">每天将发送一条趣味饮水小知识</string>
     <string name="notif_fun_facts_paused">已暂停每日报告</string>
+    <string name="notif_auto_pause">Pause after missed reminders</string>
+    <string name="notif_auto_pause_desc">Automatically pause reminders until tomorrow after two consecutive missed reminders</string>
     <string name="notif_sample_notification">示例通知</string>
     <string name="notif_fun_fact">趣味知识</string>
     <!-- Reminder-style descriptions shown in the preview card -->

@@ -18,6 +18,11 @@ class UserProfileTest {
         assertTrue(profile.notificationsEnabled)
     }
 
+    @Test
+    fun `new profiles start with automatic reminder pause disabled`() {
+        assertFalse(testProfile().autoPauseRemindersEnabled)
+    }
+
     private fun testProfile() = UserProfile(
         name = "Test",
         gender = Gender.MALE,

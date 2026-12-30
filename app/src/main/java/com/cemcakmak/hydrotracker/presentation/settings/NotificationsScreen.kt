@@ -319,7 +319,7 @@ fun NotificationsScreen(
                         SettingsSectionHeader(stringResource(R.string.notif_reminders_header))
 
                         Column {
-                            SettingsGroupCard(index = 0, size = 2) {
+                            SettingsGroupCard(index = 0, size = 3) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -339,7 +339,7 @@ fun NotificationsScreen(
                                                 ImageVector.vectorResource(R.drawable.notifications)
                                             },
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
@@ -400,7 +400,69 @@ fun NotificationsScreen(
                                 }
                             }
 
-                            SettingsGroupCard(index = 1, size = 2) {
+                            SettingsGroupCard(index = 1, size = 3) {
+                                val isPauseEnabled = userProfile.autoPauseRemindersEnabled
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Crossfade(
+                                        targetState = isPauseEnabled,
+                                        animationSpec = tween(400),
+                                        label = "reminderIcon"
+                                    ) { enabled ->
+                                        Icon(
+                                            imageVector = if (enabled) {
+                                                ImageVector.vectorResource(R.drawable.notifications_paused_filled)
+                                            } else {
+                                                ImageVector.vectorResource(R.drawable.notifications_paused)
+                                            },
+                                            contentDescription = null,
+                                            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.notif_auto_pause),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.notif_auto_pause_desc),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Switch(
+                                        checked = isPauseEnabled,
+                                        onCheckedChange = { enabled ->
+                                            val hapticType = if (enabled) {
+                                                HapticFeedbackType.ToggleOn
+                                            } else {
+                                                HapticFeedbackType.ToggleOff
+                                            }
+                                            haptics.performHapticFeedback(hapticType)
+                                            val updated = userProfile.copy(autoPauseRemindersEnabled = enabled)
+                                            onUserProfileUpdate(updated)
+                                        },
+                                        thumbContent = if (isPauseEnabled) {
+                                            {
+                                                Icon(
+                                                    imageVector = ImageVector.vectorResource(R.drawable.check_filled),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                                )
+                                            }
+                                        } else null
+                                    )
+                                }
+                            }
+
+                            SettingsGroupCard(index = 2, size = 3) {
                                 val isEnabled = userProfile.funFactsEnabled
                                 Row(
                                     modifier = Modifier

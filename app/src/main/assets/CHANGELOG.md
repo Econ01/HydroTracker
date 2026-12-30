@@ -1,3 +1,11 @@
+[Unreleased]
+Fixed
+- Fixed incorrect icon colour in notification settings
+
+Changed
+- Automatic pausing after two consecutive missed reminders is now optional and disabled by default
+- Added a pause-after-missed-reminders option in Notifications settings
+
 [2.1.1]
 Fixed
 - Fixed backup restores leaving out drinks that were logged close together

@@ -352,6 +352,8 @@
     <string name="notif_fun_facts">Hechos sobre hidratación diaria</string>
     <string name="notif_fun_facts_active">Un hecho curioso se enviará cada día</string>
     <string name="notif_fun_facts_paused">Hechos diarios están pausados</string>
+    <string name="notif_auto_pause">Pause after missed reminders</string>
+    <string name="notif_auto_pause_desc">Automatically pause reminders until tomorrow after two consecutive missed reminders</string>
     <string name="notif_sample_notification">Notificación de ejemplo</string>
     <string name="notif_fun_fact">Hecho curioso</string>
     <!-- Reminder-style descriptions shown in the preview card -->

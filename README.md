@@ -59,7 +59,7 @@
 ### Smart Notifications
 - **Context-Aware Reminders:** Intelligent notifications that respect your sleep schedule
 - **Adaptive Scheduling:** Automatic reminder intervals based on your wake/sleep times and remaining hydration needs
-- **Goal & Pause Controls:** Stop reminders when your goal is reached or after two consecutive ignored reminders, with manual pause and resume controls
+- **Goal & Pause Controls:** Stop reminders when your goal is reached, optionally pause after two consecutive missed reminders, and manually pause or resume at any time
 - **Boot Persistence:** Notifications automatically resume after device restart
 
 ### Personalisation & Display

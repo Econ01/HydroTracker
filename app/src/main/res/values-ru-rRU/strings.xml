@@ -358,6 +358,8 @@
     <string name="notif_fun_facts">Ежедневные факты о воде</string>
     <string name="notif_fun_facts_active">Каждый день будет приходить интересный факт</string>
     <string name="notif_fun_facts_paused">Ежедневные факты приостановлены</string>
+    <string name="notif_auto_pause">Pause after missed reminders</string>
+    <string name="notif_auto_pause_desc">Automatically pause reminders until tomorrow after two consecutive missed reminders</string>
     <string name="notif_sample_notification">Пример уведомления</string>
     <string name="notif_fun_fact">Интересный факт</string>
     <!-- Reminder-style descriptions shown in the preview card -->

@@ -701,7 +701,7 @@ fun DeveloperOptionsScreen(
                             add(
                                 DevAction(
                                     title = "Simulate Ignored Reminders",
-                                    description = "Set ignored count to 1 so the next notification is final and pauses future reminders",
+                                    description = "Set ignored count to 1 so the next reminder tests automatic pause when enabled",
                                     icon = ImageVector.vectorResource(R.drawable.notification_add_filled)
                                 ) {
                                     runWithToast("Simulate Ignored Reminders") {
@@ -1144,7 +1144,7 @@ private fun StatusInfoCard(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary
             )
-            lines.forEach { (label, value) ->
+            lines.forEach { [label, value] ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -1222,7 +1222,7 @@ private fun InjectSampleDataDialog(
                 Text("Generate realistic water intake history. Choose a range:")
                 val options = listOf(30 to "Last 30 days", 90 to "Last 90 days")
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    options.forEachIndexed { index, (value, label) ->
+                    options.forEachIndexed { index, [value, label] ->
                         SelectableOptionCard(
                             index = index,
                             size = options.size,

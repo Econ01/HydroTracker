@@ -79,7 +79,7 @@ class HydroNotificationReceiver : BroadcastReceiver() {
 
             Log.d(TAG, "Showing hydration reminder notification")
             // Count this reminder as ignored until the user logs water. The second consecutive
-            // reminder is the final one and includes a manual pause action.
+            // reminder includes a manual pause action and, when opted in, is the final one.
             val ignoredCount = HydroNotificationScheduler.incrementConsecutiveIgnoredCount(context)
             val showPauseAction = ignoredCount >=
                 HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT
@@ -103,8 +103,8 @@ class HydroNotificationReceiver : BroadcastReceiver() {
                 showPauseAction
             )
 
-            if (ignoredCount >= HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT) {
-                Log.d(TAG, "Automatic reminder limit reached, suspending future reminders")
+            if (HydroNotificationScheduler.shouldAutomaticallySuspend(userProfile, ignoredCount)) {
+                Log.d(TAG, "Automatic reminder limit reached and automatic pause enabled, suspending future reminders")
                 HydroNotificationScheduler.suspendRemindersUntilNextDay(
                     context = context,
                     userProfile = userProfile,
