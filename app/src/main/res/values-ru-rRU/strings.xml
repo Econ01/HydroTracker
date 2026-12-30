@@ -284,8 +284,8 @@
     <string name="settings_developer_desc">Инструменты отладки и тестирования</string>
     <string name="screen_data_management_title">Управление данными</string>
     <string name="settings_data_management_desc">Экспорт, импорт и удаление данных</string>
-    <string name="settings_detail_placeholder_title">Select a setting</string>
-    <string name="settings_detail_placeholder_description">Choose a category from the list to view its options.</string>
+    <string name="settings_detail_placeholder_title">Выберите настройку</string>
+    <string name="settings_detail_placeholder_description">Выберите категорию из списка, чтобы посмотреть ее параметры.</string>
     <!-- ============================================================================
          Settings — Appearance
          ============================================================================ -->
@@ -303,8 +303,8 @@
     <string name="appearance_autohide_title">Скрывать при прокрутке</string>
     <string name="appearance_autohide_desc">Скрывать панель при прокрутке вниз</string>
     <string name="appearance_labels_title">Подписи</string>
-    <string name="appearance_nav_style_title">Style</string>
-    <string name="appearance_nav_color_title">Colours</string>
+    <string name="appearance_nav_style_title">Стиль</string>
+    <string name="appearance_nav_color_title">Цвета</string>
     <string name="appearance_home_header">Главный экран</string>
     <string name="appearance_feedback_header">Взаимодействие и отклик</string>
     <string name="appearance_haptics_title">Тактильный отклик</string>
@@ -566,11 +566,11 @@
     <string name="navbar_label_selected">Только у выбранного пункта</string>
     <string name="navbar_label_none">Выключены</string>
     <!-- Navigation-bar colour mode -->
-    <string name="navbar_color_standard">Standard</string>
-    <string name="navbar_color_vibrant">Vibrant</string>
+    <string name="navbar_color_standard">Стандартный</string>
+    <string name="navbar_color_vibrant">Яркий</string>
     <!-- Navigation-bar presentation style -->
-    <string name="navbar_style_classic">Classic</string>
-    <string name="navbar_style_floating">Floating</string>
+    <string name="navbar_style_classic">Классический</string>
+    <string name="navbar_style_floating">Плавающий</string>
     <!-- Home screen edge effect -->
     <string name="edge_effect_transparent">Прозрачность</string>
     <string name="edge_effect_blurred">Размытие</string>
@@ -832,8 +832,8 @@
     <string name="home_label_latest_intake">Последний приём</string>
     <string name="home_reminders_paused_hint">Напоминания приостановлены до завтра</string>
     <string name="home_section_recent_entries">Последние записи</string>
-    <string name="home_recent_entries_empty_title">No entries yet</string>
-    <string name="home_recent_entries_empty_description">Your drinks today will appear here.</string>
+    <string name="home_recent_entries_empty_title">Пока нет записей</string>
+    <string name="home_recent_entries_empty_description">Ваши напитки на сегодня появятся здесь.</string>
     <!-- Dialogue titles -->
     <string name="home_dialog_add_custom_amount">Указать свой объём</string>
     <string name="home_dialog_edit_entry_title">Изменить запись о воде</string>
@@ -927,9 +927,9 @@
     <string name="history_empty_year">Нет данных за этот год</string>
     <string name="history_empty_generic">Нет данных</string>
     <string name="history_select_day_hint">Нажмите день на графике, чтобы увидеть записи</string>
-    <string name="history_yearly_day_details_hint">Day details are available in Weekly and Monthly views.</string>
-    <string name="history_no_entries_for_day_title">No entries for this day</string>
-    <string name="history_no_entries_for_day_description">Use the add button to record a drink for this day.</string>
+    <string name="history_yearly_day_details_hint">Подробная информация о дне доступна в режимах просмотра «Неделя» и «Месяц».</string>
+    <string name="history_no_entries_for_day_title">Записей за этот день нет</string>
+    <string name="history_no_entries_for_day_description">Используйте кнопку добавления, чтобы записать напиток за этот день.</string>
     <!-- ============================================================================
          Statistics
          All-time insights shown on the dedicated Statistics tab.
