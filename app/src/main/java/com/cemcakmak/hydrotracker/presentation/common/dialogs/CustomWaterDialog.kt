@@ -24,11 +24,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
@@ -40,16 +43,19 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -62,6 +68,7 @@ import androidx.compose.ui.window.Dialog
 import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.models.BeverageType
 import com.cemcakmak.hydrotracker.data.models.VolumeUnit
+import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
 import com.cemcakmak.hydrotracker.presentation.common.BeverageOption
 import com.cemcakmak.hydrotracker.presentation.common.toOption
 import com.cemcakmak.hydrotracker.ui.theme.rememberBeverageColorRoles
@@ -78,8 +85,23 @@ fun CustomWaterDialog(
     beverages: List<BeverageOption> = BeverageType.getAllSorted().map { it.toOption() },
     useBeverageColors: Boolean = false,
 ) {
-    var amountText by remember { mutableStateOf("") }
+    val amountState = rememberTextFieldState()
+    val amountText = amountState.text.toString()
     var isError by remember { mutableStateOf(false) }
+
+    val beverageText = if (selectedBeverage.hasLabelRes) {
+        stringResource(selectedBeverage.labelResId)
+    } else {
+        selectedBeverage.displayName
+    }
+    val beverageState = rememberTextFieldState(beverageText)
+
+    LaunchedEffect(beverageText) {
+        beverageState.setTextAndPlaceCursorAtEnd(beverageText)
+    }
+    LaunchedEffect(amountState) {
+        snapshotFlow { amountState.text.toString() }.collect { isError = false }
+    }
 
     val minAmountMl = 1.0
     val maxAmountMl = 5000.0
@@ -107,16 +129,17 @@ fun CustomWaterDialog(
                     expanded = beverageExpanded,
                     onExpandedChange = { beverageExpanded = !beverageExpanded }
                 ) {
-                    OutlinedTextField(
-                        shape = MaterialTheme.shapes.extraExtraLarge,
-                        value = if (selectedBeverage.hasLabelRes) {
-                            stringResource(selectedBeverage.labelResId)
-                        } else {
-                            selectedBeverage.displayName
-                        },
-                        onValueChange = { },
+                    TextField(
+                        state = beverageState,
+                        labelPosition = TextFieldLabelPosition.Inside(),
+                        shape = PillShape,
+                        colors = TextFieldDefaults.tonalColors(),
                         readOnly = true,
                         label = { Text(stringResource(R.string.home_label_beverage_type)) },
+                        contentPadding = PaddingValues(
+                            vertical = 10.dp,
+                            horizontal = 24.dp
+                        ),
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(selectedBeverage.iconRes),
@@ -218,14 +241,16 @@ fun CustomWaterDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = amountText,
-                    shape = MaterialTheme.shapes.extraLargeIncreased,
-                    onValueChange = {
-                        amountText = it
-                        isError = false
-                    },
+                TextField(
+                    state = amountState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
+                    shape = PillShape,
+                    colors = TextFieldDefaults.tonalColors(),
                     label = { Text(stringResource(R.string.home_label_amount_ml, unitShortLabel)) },
+                    contentPadding = PaddingValues(
+                        vertical = 10.dp,
+                        horizontal = 24.dp
+                    ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = if (volumeUnit == VolumeUnit.MILLILITRES) KeyboardType.Number else KeyboardType.Decimal
                     ),

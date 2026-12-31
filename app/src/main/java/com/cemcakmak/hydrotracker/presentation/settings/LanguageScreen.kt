@@ -76,6 +76,7 @@ import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.presentation.common.BlurMorph
 import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.ui.theme.extendedColorScheme
 import com.cemcakmak.hydrotracker.utils.AppLocale
@@ -389,7 +390,7 @@ private fun TranslationProgressSection() {
         }
 
         Column {
-            sortedLanguages.forEachIndexed { index, (tag, langProgress) ->
+            sortedLanguages.forEachIndexed { index, [tag, langProgress] ->
                 SettingsGroupCard(
                     index = index,
                     size = sortedLanguages.size
@@ -745,7 +746,13 @@ private fun LanguageBottomSheet(
     currentTag: String?,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     val haptics = LocalHapticFeedback.current
     val activity = LocalActivity.current
     val context = LocalContext.current
@@ -755,7 +762,8 @@ private fun LanguageBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         Column(
             modifier = Modifier

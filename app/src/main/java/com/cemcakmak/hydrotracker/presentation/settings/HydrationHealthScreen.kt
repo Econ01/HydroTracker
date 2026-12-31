@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cemcakmak.hydrotracker.R
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.data.database.entities.WaterIntakeEntry
 import com.cemcakmak.hydrotracker.data.database.repository.WaterIntakeRepository
 import com.cemcakmak.hydrotracker.data.models.ActivityLevel
@@ -73,10 +74,10 @@ import com.cemcakmak.hydrotracker.presentation.common.AnimatedNumber
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.utils.DateTimeFormatters
 import com.cemcakmak.hydrotracker.utils.VolumeUnitConverter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HydrationHealthScreen(
     userProfile: UserProfile? = null,
@@ -137,7 +138,6 @@ fun HealthConnectHistoryEmptyPreview() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CalculationStandardSection(
     userProfile: UserProfile?,
@@ -307,7 +307,6 @@ private fun HydrationStatChip(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HealthConnectSection(
     healthConnectPermissionLauncher: ActivityResultLauncher<Set<String>>?,
@@ -345,6 +344,8 @@ private fun HealthConnectSection(
             hasHcPermissions = manager.hasPermissions(context)
             healthConnectStatus = manager.getStatusMessage(context)
             isHealthConnectEnabled = isHealthConnectAvailable && hasHcPermissions
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             healthConnectStatus = hcStatusErrorTemplate.format(e.message)
         } finally {
@@ -569,7 +570,6 @@ private fun HealthConnectSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RestoreHealthConnectDialog(
     restoreTimeRange: String,
@@ -591,7 +591,7 @@ private fun RestoreHealthConnectDialog(
                     "90days" to stringResource(R.string.hc_restore_90days)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    options.forEachIndexed { index, (value, label) ->
+                    options.forEachIndexed { index, [value, label] ->
                         SelectableOptionCard(
                             index = index,
                             size = options.size,
@@ -661,7 +661,13 @@ private fun HealthConnectHistorySheet(
     userProfile: UserProfile? = null,
     themePreferences: ThemePreferences = ThemePreferences()
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     var entries by remember { mutableStateOf<List<WaterIntakeEntry>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
@@ -681,7 +687,11 @@ private fun HealthConnectHistorySheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = SquircleShape()
+    ) {
         HealthConnectHistoryContent(
             entries = entries,
             isLoading = isLoading,
@@ -920,6 +930,8 @@ private fun HealthConnectHistoryItem(
                             try {
                                 waterIntakeRepository?.unhideWaterIntake(entry)
                                 onEntryChanged()
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
                             } catch (_: Exception) {
                             }
                         }
