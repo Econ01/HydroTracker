@@ -63,7 +63,7 @@
     <string name="widget_quick_add_description">Tek dokunuşla su eklemeye yarayan, boyutu değiştirilebilir düğmeler</string>
     <string name="widget_immersive_label">HydroTracker Immersive</string>
     <string name="widget_immersive_description">A container that fills with your daily hydration progress</string>
-    <string name="widget_open_app">Tap to open HydroTracker</string>
+    <string name="widget_open_app">HydroTracker\'ı açmak için dokun</string>
     <string name="widget_of_goal_format">%1$s / %2$s</string>
     <string name="widget_goal_reached">Hedefe ulaşıldı!</string>
     <string name="widget_progress_cd">Günlük hidrasyon: %1$s</string>
@@ -281,8 +281,8 @@
     <string name="settings_developer_desc">Hata ayıklama araçları ve test etme</string>
     <string name="screen_data_management_title">Veri Yönetimi</string>
     <string name="settings_data_management_desc">Verilerinizi dışa aktarın, içe aktarın ve silin</string>
-    <string name="settings_detail_placeholder_title">Select a setting</string>
-    <string name="settings_detail_placeholder_description">Choose a category from the list to view its options.</string>
+    <string name="settings_detail_placeholder_title">Ayar seçin</string>
+    <string name="settings_detail_placeholder_description">Ayarları görmek için listeden bir kategori seçin.</string>
     <!-- ============================================================================
          Settings — Appearance
          ============================================================================ -->
@@ -300,17 +300,17 @@
     <string name="appearance_autohide_title">Kaydırırken otomatik gizle</string>
     <string name="appearance_autohide_desc">Aşağı kaydırırken araç çubuğunu gizle</string>
     <string name="appearance_labels_title">Etiketler</string>
-    <string name="appearance_nav_style_title">Style</string>
-    <string name="appearance_nav_color_title">Colours</string>
+    <string name="appearance_nav_style_title">Stil</string>
+    <string name="appearance_nav_color_title">Renkler</string>
     <string name="appearance_home_header">Ana ekran</string>
     <string name="appearance_feedback_header">Etkileşim &amp; Geri Bildirim</string>
     <string name="appearance_haptics_title">Titreşim</string>
     <string name="appearance_haptics_desc">Düğmelere dokunulduğunda ve işlemler gerçekleştirildiğinde titreşim ver</string>
     <string name="appearance_number_animation_title">Dönen Sayı Animasyonu</string>
     <string name="appearance_number_animation_desc">Daha hafif bir yukarı doğru sayma animasyonu için kapatın</string>
-    <string name="appearance_liquid_ripple_title">Liquid Ripple Effect</string>
-    <string name="appearance_liquid_ripple_desc">Full-screen liquid waves on supported devices</string>
-    <string name="appearance_liquid_ripple_unsupported">Requires Android 13 or newer</string>
+    <string name="appearance_liquid_ripple_title">Sıvı Dalgalanma Efekti</string>
+    <string name="appearance_liquid_ripple_desc">Desteklenen cihazlarda tam ekran sıvı dalgaları</string>
+    <string name="appearance_liquid_ripple_unsupported">Android 13 veya daha yenisi gerekli</string>
     <string name="appearance_edge_effect_title">Kenar Etkisi</string>
     <string name="appearance_beverage_colors_title">İçecek Renkleri</string>
     <string name="appearance_beverage_colors_desc">Ana ekran kartlarını ve girdileri, her bir içeceğin rengiyle renklendirin</string>
@@ -342,27 +342,27 @@
     <string name="widget_settings_segments_desc">Show each drink’s colour in chronological order</string>
     <string name="widget_settings_segment_gaps_title">Segment gaps</string>
     <string name="widget_settings_segment_gaps_desc">Add space around and between beverage segments</string>
-    <string name="widget_settings_vibrant_colours_title">Vibrant colours</string>
+    <string name="widget_settings_vibrant_colours_title">Canlı renkler</string>
     <string name="widget_settings_vibrant_colours_desc">Use main beverage colours instead of their container colours</string>
     <string name="widget_settings_success_title">Success at goal</string>
     <string name="widget_settings_success_desc">Replace the fill with the success colour at 100%</string>
     <string name="widget_settings_quickadd_title">Hızlı eylemler</string>
     <string name="widget_settings_quickadd_desc">Üç hızlı ekleme düğmesini seçin</string>
     <string name="screen_widget_quickadd_title">Widget quick actions</string>
-    <string name="widget_quickadd_auto">Auto</string>
-    <string name="widget_quickadd_beverage_header">Beverage</string>
-    <string name="widget_quickadd_slot_section_title">Quick-add buttons</string>
+    <string name="widget_quickadd_auto">Otomatik</string>
+    <string name="widget_quickadd_beverage_header">İçecek</string>
+    <string name="widget_quickadd_slot_section_title">Hızlı ekleme düğmeleri</string>
     <string name="widget_quickadd_container_sheet_title">Choose container</string>
-    <string name="widget_quickadd_beverage_sheet_title">Choose beverage</string>
-    <string name="widget_quickadd_reset_all">Reset all to automatic</string>
+    <string name="widget_quickadd_beverage_sheet_title">İçecek seç</string>
+    <string name="widget_quickadd_reset_all">Hepsini otomatiğe sıfırla</string>
     <!-- ============================================================================
          Settings — Notifications
          ============================================================================ -->
-    <string name="action_allow">Allow</string>
-    <string name="notif_reminders_header">Reminders</string>
-    <string name="notif_hydration_reminders">Hydration reminders</string>
-    <string name="notif_reminders_active">Reminders are active</string>
-    <string name="notif_reminders_paused">Reminders are paused</string>
+    <string name="action_allow">İzin ver</string>
+    <string name="notif_reminders_header">Hatırlatıcılar</string>
+    <string name="notif_hydration_reminders">Su içme hatırlatıcıları</string>
+    <string name="notif_reminders_active">Hatırlatıcılar aktif</string>
+    <string name="notif_reminders_paused">Hatırlatıcılar durduruldu</string>
     <string name="notif_fun_facts">Daily hydration facts</string>
     <string name="notif_fun_facts_active">A fun fact will be sent each day</string>
     <string name="notif_fun_facts_paused">Daily facts are paused</string>
@@ -374,25 +374,25 @@
     <string name="notif_style_gentle_desc">Soft, encouraging reminders</string>
     <string name="notif_style_motivating_desc">Energetic, goal-focused reminders</string>
     <string name="notif_style_minimal_desc">Simple, unobtrusive reminders</string>
-    <string name="notif_permissions_header">Permissions</string>
-    <string name="notif_permission_title">Notification permission</string>
+    <string name="notif_permissions_header">İzinler</string>
+    <string name="notif_permission_title">Bildirim izni</string>
     <string name="notif_permission_desc">Required to send hydration reminders</string>
     <string name="notif_exact_alarm_title">Exact alarm permission</string>
     <string name="notif_exact_alarm_desc">Required for precise reminder timing</string>
-    <string name="notif_battery_optimisation_title">Battery optimisation</string>
+    <string name="notif_battery_optimisation_title">Pil optimizasyonu</string>
     <string name="notif_battery_optimisation_desc">Exempt HydroTracker so reminders aren\'t delayed or stopped</string>
-    <string name="notif_troubleshooting_title">Not receiving reminders?</string>
+    <string name="notif_troubleshooting_title">Bildirim almıyor musunuz?</string>
     <string name="notif_troubleshooting_desc">Some devices restrict apps aggressively, see device-specific fixes</string>
-    <string name="notif_reminder_style_header">Reminder style</string>
+    <string name="notif_reminder_style_header">Hatırlatıcı stili</string>
     <!-- Short reminder-style labels shown on the toggle buttons -->
-    <string name="notif_style_gentle_short">Gentle</string>
-    <string name="notif_style_motivating_short">Energetic</string>
-    <string name="notif_style_minimal_short">Simple</string>
-    <string name="notif_active_hours_header">Active hours</string>
-    <string name="notif_wake_up">Wake up</string>
-    <string name="notif_sleep">Sleep</string>
-    <string name="notif_wake_up_time">Wake up time</string>
-    <string name="notif_sleep_time">Sleep time</string>
+    <string name="notif_style_gentle_short">Nazik</string>
+    <string name="notif_style_motivating_short">Enerjik</string>
+    <string name="notif_style_minimal_short">Basit</string>
+    <string name="notif_active_hours_header">Aktif saatler</string>
+    <string name="notif_wake_up">Uyan</string>
+    <string name="notif_sleep">Uyu</string>
+    <string name="notif_wake_up_time">Uyanma saati</string>
+    <string name="notif_sleep_time">Uyuma saati</string>
     <string name="notif_schedule_header">Schedule</string>
     <string name="notif_configure_schedule">Configure schedule</string>
     <string name="notif_configure_schedule_desc">Change reminder mode or set a custom interval</string>
@@ -404,24 +404,24 @@
     <string name="notif_reminders_paused_desc">Hydration reminders are paused until tomorrow</string>
     <!-- Reminder cadence, e.g. "Every 60 minutes"; %1$d = minutes -->
     <plurals name="every_x_minutes">
-        <item quantity="one">Every %1$d minute</item>
-        <item quantity="other">Every %1$d minutes</item>
+        <item quantity="one">Her %1$d dakikada bir</item>
+        <item quantity="other">Her %1$d dakikada bir</item>
     </plurals>
     <!-- ============================================================================
          Settings — Reminder Schedule
          ============================================================================ -->
     <string name="screen_reminder_schedule_title">Reminder Schedule</string>
-    <string name="reminder_mode_header">Mode</string>
+    <string name="reminder_mode_header"></string>
     <string name="reminder_day_end_header">Day end</string>
     <string name="reminder_day_end_divider">Day End</string>
     <string name="reminder_mode_auto_explain">Reminders are spaced automatically based on your daily goal and active hours.</string>
     <string name="reminder_mode_custom_explain">Reminders are sent at your chosen fixed interval between wake-up and sleep.</string>
     <string name="reminder_dayend_sleep_explain">Your day ends at sleep time. Daily progress resets then.</string>
     <string name="reminder_dayend_midnight_explain">Your day ends at midnight, matching the calendar day.</string>
-    <string name="reminder_slider_min">1 min</string>
-    <string name="reminder_slider_max">8 hours</string>
+    <string name="reminder_slider_min">1 dakika</string>
+    <string name="reminder_slider_max">8 saat</string>
     <!-- Cadence phrases used mid-sentence and standalone -->
-    <string name="interval_every_hour">every hour</string>
+    <string name="interval_every_hour">her saat</string>
     <string name="interval_every_h_m">every %1$dh %2$dm</string>
     <plurals name="interval_every_minutes">
         <item quantity="one">every %1$d minute</item>
