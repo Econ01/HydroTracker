@@ -61,6 +61,9 @@
     <string name="widget_large_description">Uyarlanabilir hidrasyon takibi ve hızlı ekle eylemleri</string>
     <string name="widget_quick_add_label">HydroTracker Hızlı Ekle</string>
     <string name="widget_quick_add_description">Tek dokunuşla su eklemeye yarayan, boyutu değiştirilebilir düğmeler</string>
+    <string name="widget_immersive_label">HydroTracker Immersive</string>
+    <string name="widget_immersive_description">A container that fills with your daily hydration progress</string>
+    <string name="widget_open_app">Tap to open HydroTracker</string>
     <string name="widget_of_goal_format">%1$s / %2$s</string>
     <string name="widget_goal_reached">Hedefe ulaşıldı!</string>
     <string name="widget_progress_cd">Günlük hidrasyon: %1$s</string>
@@ -332,6 +335,17 @@
     <string name="widget_settings_pure_black_desc">Koyu modda tam siyah bir yüzey kullanın</string>
     <string name="widget_settings_pure_white_title">Saf beyaz arka plan</string>
     <string name="widget_settings_pure_white_desc">Aydınlık modda tam beyaz bir yüzey kullanın</string>
+    <string name="widget_settings_immersive_header">Immersive</string>
+    <string name="widget_settings_squircle_title">Squircle container</string>
+    <string name="widget_settings_squircle_desc">Use a smooth squircle instead of the launcher’s default shape</string>
+    <string name="widget_settings_segments_title">Beverage colour segments</string>
+    <string name="widget_settings_segments_desc">Show each drink’s colour in chronological order</string>
+    <string name="widget_settings_segment_gaps_title">Segment gaps</string>
+    <string name="widget_settings_segment_gaps_desc">Add space around and between beverage segments</string>
+    <string name="widget_settings_vibrant_colours_title">Vibrant colours</string>
+    <string name="widget_settings_vibrant_colours_desc">Use main beverage colours instead of their container colours</string>
+    <string name="widget_settings_success_title">Success at goal</string>
+    <string name="widget_settings_success_desc">Replace the fill with the success colour at 100%</string>
     <string name="widget_settings_quickadd_title">Hızlı eylemler</string>
     <string name="widget_settings_quickadd_desc">Üç hızlı ekleme düğmesini seçin</string>
     <string name="screen_widget_quickadd_title">Widget quick actions</string>
@@ -352,6 +366,8 @@
     <string name="notif_fun_facts">Daily hydration facts</string>
     <string name="notif_fun_facts_active">A fun fact will be sent each day</string>
     <string name="notif_fun_facts_paused">Daily facts are paused</string>
+    <string name="notif_auto_pause">Pause after missed reminders</string>
+    <string name="notif_auto_pause_desc">Automatically pause reminders until tomorrow after two consecutive missed reminders</string>
     <string name="notif_sample_notification">Sample notification</string>
     <string name="notif_fun_fact">Fun Fact</string>
     <!-- Reminder-style descriptions shown in the preview card -->

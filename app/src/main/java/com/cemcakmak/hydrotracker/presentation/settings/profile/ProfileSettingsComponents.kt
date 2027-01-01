@@ -48,6 +48,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
@@ -59,12 +63,14 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
@@ -101,6 +107,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.cemcakmak.hydrotracker.R
+import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.data.models.ActivityLevel
 import com.cemcakmak.hydrotracker.data.models.AgeGroup
 import com.cemcakmak.hydrotracker.data.models.DarkModePreference
@@ -430,12 +438,17 @@ internal fun GenderBottomSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         GenderBottomSheetContent(
             currentGender = currentGender,
@@ -501,12 +514,17 @@ internal fun ActivityLevelBottomSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         ActivityLevelBottomSheetContent(
             currentLevel = currentLevel,
@@ -657,12 +675,17 @@ internal fun DailyGoalBottomSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         DailyGoalBottomSheetContent(
             currentGoalMl = currentGoalMl,
@@ -679,12 +702,17 @@ internal fun UpdateProfilePictureBottomSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
     )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         val context = LocalContext.current
         val haptics = LocalHapticFeedback.current
@@ -882,7 +910,8 @@ internal fun UsernameEditDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    var name by remember { mutableStateOf(currentName) }
+    val nameState = rememberTextFieldState(currentName)
+    val name = nameState.text.toString()
     val isValidName = name.isNotBlank() && name.length <= 16
 
     AlertDialog(
@@ -894,22 +923,25 @@ internal fun UsernameEditDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { newName ->
-                        if (newName.length <= 16) {
-                            name = newName
-                        }
-                    },
+                TextField(
+                    state = nameState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
                     label = { Text(stringResource(R.string.profile_name_label)) },
+                    contentPadding = PaddingValues(
+                        vertical = 10.dp,
+                        horizontal = 24.dp
+                    ),
                     supportingText = {
                         Text(stringResource(R.string.character_count, name.length, 16))
                     },
                     isError = !isValidName,
+                    inputTransformation = InputTransformation.maxLengthReject(16),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words
                     ),
-                    singleLine = true
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    shape = PillShape,
+                    colors = TextFieldDefaults.tonalColors()
                 )
 
                 if (!isValidName) {

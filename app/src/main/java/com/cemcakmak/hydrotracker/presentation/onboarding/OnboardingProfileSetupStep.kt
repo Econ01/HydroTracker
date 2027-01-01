@@ -12,6 +12,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -31,6 +36,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.cemcakmak.hydrotracker.R
+import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.utils.ImageUtils
 import java.io.File
 
@@ -46,7 +53,30 @@ fun ProfileSetupStep(
     description: String
 ) {
     val context = LocalContext.current
-    val bottomSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val nameState = rememberTextFieldState(name)
+    val latestName by rememberUpdatedState(name)
+    val latestOnNameChanged by rememberUpdatedState(onNameChanged)
+
+    LaunchedEffect(name) {
+        if (nameState.text.toString() != name) {
+            nameState.setTextAndPlaceCursorAtEnd(name)
+        }
+    }
+    LaunchedEffect(nameState) {
+        snapshotFlow { nameState.text.toString() }.collect { newName ->
+            if (newName != latestName) {
+                latestOnNameChanged(newName)
+            }
+        }
+    }
+
+    val bottomSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     var showBottomSheet by remember { mutableStateOf(false) }
     
     // Camera launcher
@@ -191,27 +221,30 @@ fun ProfileSetupStep(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { newName ->
-                        if (newName.length <= 15) {
-                            onNameChanged(newName)
-                        }
-                    },
+                TextField(
+                    state = nameState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
                     label = { Text(stringResource(R.string.profile_name_label)) },
+                    contentPadding = PaddingValues(
+                        vertical = 10.dp,
+                        horizontal = 24.dp
+                    ),
                     placeholder = { Text(stringResource(R.string.profile_name_placeholder)) },
-                    supportingText = { 
-                        Text(stringResource(R.string.character_count, name.length, 15))
+                    supportingText = {
+                        Text(stringResource(R.string.character_count, nameState.text.length, 15))
                     },
-                    isError = name.isBlank(),
+                    isError = nameState.text.isBlank(),
+                    inputTransformation = InputTransformation.maxLengthReject(15),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words
                     ),
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    shape = PillShape,
+                    colors = TextFieldDefaults.tonalColors(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 
-                if (name.isBlank()) {
+                if (nameState.text.isBlank()) {
                     Text(
                         text = stringResource(R.string.profile_name_required),
                         style = MaterialTheme.typography.bodySmall,
@@ -226,7 +259,8 @@ fun ProfileSetupStep(
     if (showBottomSheet) {
         ModalBottomSheet(
             onDismissRequest = { showBottomSheet = false },
-            sheetState = bottomSheetState
+            sheetState = bottomSheetState,
+            shape = SquircleShape()
         ) {
             Column(
                 modifier = Modifier

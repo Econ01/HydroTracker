@@ -47,6 +47,15 @@ object HydroNotificationScheduler {
     /** Number of consecutive reminders shown before future reminders are automatically suspended. */
     const val AUTOMATIC_SUSPEND_IGNORED_COUNT = 2
 
+    /**
+     * Return whether a triggered reminder should automatically suspend future reminders.
+     * Manual suspension is deliberately independent of this opt-in preference.
+     */
+    internal fun shouldAutomaticallySuspend(userProfile: UserProfile, ignoredCount: Int): Boolean {
+        return userProfile.autoPauseRemindersEnabled &&
+            ignoredCount >= AUTOMATIC_SUSPEND_IGNORED_COUNT
+    }
+
     private val suspensionState = MutableStateFlow(false)
 
     private fun getPreferences(context: Context): SharedPreferences {

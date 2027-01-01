@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static Immersive picker preview for Android 14 and below: a 43% filled
+     squircle-style container in the HYDRO light palette. The bottom-start
+     percentage is simulated with a rounded bar because vectors cannot render text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="88dp"
+    android:viewportWidth="250"
+    android:viewportHeight="110">
+    <path
+        android:pathData="M40,0 H210 Q250,0 250,40 V70 Q250,110 210,110 H40 Q0,110 0,70 V40 Q0,0 40,0 Z"
+        android:fillColor="#F4FBF8" />
+    <path
+        android:pathData="M0,62.7 H250 V70 Q250,110 210,110 H40 Q0,110 0,70 Z"
+        android:fillColor="#006B5E" />
+    <path
+        android:pathData="M20,92 L54,92"
+        android:strokeWidth="7"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- Shared quick-add pill at the bottom end -->
+    <path
+        android:pathData="M196,80 H230 Q236,80 236,86 V94 Q236,100 230,100 H196 Q190,100 190,94 V86 Q190,80 196,80 Z"
+        android:fillColor="#9FF2E2" />
+    <path
+        android:pathData="M199,90 L207,90 M214,90 L226,90"
+        android:strokeWidth="4"
+        android:strokeColor="#006B5E"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>

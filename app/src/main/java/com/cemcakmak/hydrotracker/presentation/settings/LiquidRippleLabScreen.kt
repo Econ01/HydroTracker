@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cemcakmak.hydrotracker.R
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.presentation.common.celebration.GoalCelebrationContent
 import com.cemcakmak.hydrotracker.presentation.common.celebration.GoalCelebrationRequest
@@ -317,7 +318,7 @@ fun LiquidRippleLabScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            presets.forEach { (label, preset) ->
+            presets.forEach { [label, preset] ->
                 ToggleButton(
                     checked = config == preset,
                     onCheckedChange = { selected ->
@@ -517,9 +518,13 @@ fun LiquidRippleLabScreen(
                 config = config,
                 enabled = canTestApp
             ),
+            shape = SquircleShape(),
             sheetState = rememberBottomSheetState(
                 initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+                enabledValues = setOf(
+                    SheetValue.Hidden,
+                    SheetValue.Expanded
+                )
             ),
             onDismissRequest = { showSheet = false }
         ) {

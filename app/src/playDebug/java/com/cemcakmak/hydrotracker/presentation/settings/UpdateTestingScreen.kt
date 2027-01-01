@@ -9,13 +9,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,6 +35,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.cemcakmak.hydrotracker.BuildConfig
+import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
 import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.data.update.DebugUpdateRepository
 import com.cemcakmak.hydrotracker.data.update.InstallSource
@@ -76,7 +82,7 @@ fun UpdateTestingScreen(
     val simulatedDownloaded by updateRepository.simulatedDownloaded.collectAsState()
 
     var channel by  remember { mutableStateOf(UpdateTestActions.channel(context)) }
-    var baseUrl by remember { mutableStateOf(UpdateTestActions.baseUrl(context)) }
+    val baseUrlState = rememberTextFieldState(UpdateTestActions.baseUrl(context))
     var scenario by remember { mutableStateOf(UpdateTestActions.scenario(context)) }
 
     fun action(block: () -> Unit) {
@@ -85,7 +91,7 @@ fun UpdateTestingScreen(
     }
 
     fun saveAndCheckForUpdates() {
-        UpdateTestActions.saveServerConfiguration(context, baseUrl, scenario)
+        UpdateTestActions.saveServerConfiguration(context, baseUrlState.text.toString(), scenario)
         if (Build.VERSION.SDK_INT >= 37 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) !=
             PackageManager.PERMISSION_GRANTED
@@ -154,11 +160,17 @@ fun UpdateTestingScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SettingsSectionHeader("Local server")
                 UpdateTestCard {
-                    OutlinedTextField(
-                        value = baseUrl,
-                        onValueChange = { baseUrl = it },
+                    TextField(
+                        state = baseUrlState,
+                        labelPosition = TextFieldLabelPosition.Inside(),
                         label = { Text("Server base URL") },
-                        singleLine = true,
+                        contentPadding = PaddingValues(
+                            vertical = 10.dp,
+                            horizontal = 24.dp
+                        ),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        shape = PillShape,
+                        colors = TextFieldDefaults.tonalColors(),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(

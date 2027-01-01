@@ -76,6 +76,7 @@ import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.presentation.common.BlurMorph
 import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.ui.theme.extendedColorScheme
 import com.cemcakmak.hydrotracker.utils.AppLocale
@@ -389,7 +390,7 @@ private fun TranslationProgressSection() {
         }
 
         Column {
-            sortedLanguages.forEachIndexed { index, (tag, langProgress) ->
+            sortedLanguages.forEachIndexed { index, [tag, langProgress] ->
                 SettingsGroupCard(
                     index = index,
                     size = sortedLanguages.size
@@ -580,6 +581,7 @@ private fun CrowdinContributorPill(
         )
     }
     val isElise = contributor.username == "elixe11"
+    val isCem = contributor.username == "Econ01"
 
     Surface(
         modifier = modifier.clearAndSetSemantics {
@@ -595,11 +597,18 @@ private fun CrowdinContributorPill(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            if (flags.isNotEmpty()) {
+            if (flags.isNotEmpty() && !isCem) {
                 Text(
                     text = flags.joinToString(" "),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2
+                )
+            }
+            if (isCem) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.radiation_filled),
+                    contentDescription = null,
+                    modifier = Modifier.size(MaterialTheme.typography.labelLarge.fontSize.value.dp)
                 )
             }
             Text(
@@ -745,7 +754,13 @@ private fun LanguageBottomSheet(
     currentTag: String?,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     val haptics = LocalHapticFeedback.current
     val activity = LocalActivity.current
     val context = LocalContext.current
@@ -755,7 +770,8 @@ private fun LanguageBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         Column(
             modifier = Modifier
@@ -824,6 +840,16 @@ private val previewCrowdinContributors = listOf(
         username = "elixe11",
         languages = listOf(
             CrowdinLanguage("de", "German")
+        ),
+        translatedWords = 114,
+        approvedWords = 465
+    ),
+    CrowdinContributor(
+        username = "Econ01",
+        languages = listOf(
+            CrowdinLanguage("de", "German"),
+            CrowdinLanguage("tr", "Turkish"),
+            CrowdinLanguage("ru", "Russian"),
         ),
         translatedWords = 114,
         approvedWords = 465

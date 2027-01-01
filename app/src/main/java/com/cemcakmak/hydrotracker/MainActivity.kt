@@ -351,23 +351,26 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Debug-only helper: triggers the system widget pin dialogue for the widget named in the
-     * `debug_pin_widget` extra ("large" or "quick_add"). Used for emulator UI testing.
+     * `debug_pin_widget` extra ("large", "quick_add" or "immersive"). Used for emulator UI testing.
      */
     private fun handleDebugPinIntent(intent: android.content.Intent) {
         intent.getStringExtra("debug_pin_widget")?.let { name ->
             val receiver = when (name.lowercase()) {
                 "large" -> com.cemcakmak.hydrotracker.widgets.HydroLargeWidget::class.java
                 "quick_add" -> com.cemcakmak.hydrotracker.widgets.HydroQuickAddWidget::class.java
+                "immersive" -> com.cemcakmak.hydrotracker.widgets.HydroImmersiveWidget::class.java
                 else -> null
             }
             val preview = when (name.lowercase()) {
                 "large" -> com.cemcakmak.hydrotracker.widgets.HydroLargeGlanceWidget()
                 "quick_add" -> com.cemcakmak.hydrotracker.widgets.HydroQuickAddGlanceWidget()
+                "immersive" -> com.cemcakmak.hydrotracker.widgets.HydroImmersiveGlanceWidget()
                 else -> null
             }
             val previewSize = when (name.lowercase()) {
                 "large" -> DpSize(330.dp, 180.dp)
                 "quick_add" -> DpSize(180.dp, 180.dp)
+                "immersive" -> DpSize(250.dp, 110.dp)
                 else -> null
             }
             if (receiver != null && preview != null && previewSize != null) {

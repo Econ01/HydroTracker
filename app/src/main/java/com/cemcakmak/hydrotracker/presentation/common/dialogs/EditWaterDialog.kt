@@ -26,6 +26,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Schedule
@@ -50,11 +53,13 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -64,6 +69,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -81,6 +87,7 @@ import com.cemcakmak.hydrotracker.data.models.BeverageType
 import com.cemcakmak.hydrotracker.data.models.ContainerPreset
 import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.data.models.VolumeUnit
+import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
 import com.cemcakmak.hydrotracker.presentation.common.BeverageOption
 import com.cemcakmak.hydrotracker.presentation.common.toOption
 import com.cemcakmak.hydrotracker.utils.DateTimeFormatters
@@ -119,9 +126,8 @@ fun EditWaterDialog(
     val maxAmountDisplay = VolumeUnitConverter.formatValue(maxAmountMl, volumeUnit)
     val unitShortLabel = stringResource(volumeUnit.shortLabelResId)
 
-    var amountText by remember {
-        mutableStateOf(VolumeUnitConverter.formatValue(entry.amount, volumeUnit))
-    }
+    val amountState = rememberTextFieldState(VolumeUnitConverter.formatValue(entry.amount, volumeUnit))
+    val amountText = amountState.text.toString()
     var containerType by remember { mutableStateOf(entry.containerType) }
     var selectedBeverage by remember {
         mutableStateOf(
@@ -131,6 +137,10 @@ fun EditWaterDialog(
         )
     }
     var isError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(amountState) {
+        snapshotFlow { amountState.text.toString() }.collect { isError = false }
+    }
 
     // Time picker state
     var showTimePicker by remember { mutableStateOf(false) }
@@ -233,18 +243,27 @@ fun EditWaterDialog(
                 } else {
                     containerType
                 }
+                val containerState = rememberTextFieldState(displayContainerType)
+                LaunchedEffect(displayContainerType) {
+                    containerState.setTextAndPlaceCursorAtEnd(displayContainerType)
+                }
 
                 ExposedDropdownMenuBox(
                     expanded = expanded && !isExternalEntry,
                     onExpandedChange = { if (!isExternalEntry) expanded = !expanded }
                 ) {
-                    OutlinedTextField(
-                        shape = MaterialTheme.shapes.extraExtraLarge,
-                        value = displayContainerType,
-                        onValueChange = { },
+                    TextField(
+                        state = containerState,
+                        labelPosition = TextFieldLabelPosition.Inside(),
+                        shape = PillShape,
+                        colors = TextFieldDefaults.tonalColors(),
                         readOnly = true,
                         enabled = !isExternalEntry,
                         label = { Text(stringResource(R.string.home_label_container_type)) },
+                        contentPadding = PaddingValues(
+                            vertical = 10.dp,
+                            horizontal = 24.dp
+                        ),
                         leadingIcon = {
                             val matchedPreset = presets.find { it.name == containerType }
                             if (matchedPreset?.iconRes != null) {
@@ -298,8 +317,8 @@ fun EditWaterDialog(
                                             containerType = customContainerKey
                                         } else {
                                             containerType = preset.name
-                                            amountText = VolumeUnitConverter.formatValue(
-                                                preset.volume, volumeUnit
+                                            amountState.setTextAndPlaceCursorAtEnd(
+                                                VolumeUnitConverter.formatValue(preset.volume, volumeUnit)
                                             )
                                         }
                                         expanded = false
@@ -330,16 +349,27 @@ fun EditWaterDialog(
                         expanded = beverageExpanded,
                         onExpandedChange = { beverageExpanded = !beverageExpanded }
                     ) {
-                        OutlinedTextField(
-                            shape = MaterialTheme.shapes.extraExtraLarge,
-                            value = if (selectedBeverage.hasLabelRes) {
-                                stringResource(selectedBeverage.labelResId)
-                            } else {
-                                selectedBeverage.displayName
-                            },
-                            onValueChange = { },
+                        val beverageText = if (selectedBeverage.hasLabelRes) {
+                            stringResource(selectedBeverage.labelResId)
+                        } else {
+                            selectedBeverage.displayName
+                        }
+                        val beverageState = rememberTextFieldState(beverageText)
+                        LaunchedEffect(beverageText) {
+                            beverageState.setTextAndPlaceCursorAtEnd(beverageText)
+                        }
+
+                        TextField(
+                            state = beverageState,
+                            labelPosition = TextFieldLabelPosition.Inside(),
+                            shape = PillShape,
+                            colors = TextFieldDefaults.tonalColors(),
                             readOnly = true,
                             label = { Text(stringResource(R.string.home_label_beverage_type)) },
+                            contentPadding = PaddingValues(
+                                vertical = 10.dp,
+                                horizontal = 24.dp
+                            ),
                             leadingIcon = {
                                 Icon(
                                     painter = painterResource(selectedBeverage.iconRes),
@@ -403,17 +433,28 @@ fun EditWaterDialog(
                 Box(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
-                        shape = MaterialTheme.shapes.extraLargeIncreased,
-                        value = DateTimeFormatters.formatTime(
-                            context,
-                            LocalTime.of(selectedHour, selectedMinute),
-                            themePreferences.timeFormat
-                        ),
-                        onValueChange = { },
+                    val timeText = DateTimeFormatters.formatTime(
+                        context,
+                        LocalTime.of(selectedHour, selectedMinute),
+                        themePreferences.timeFormat
+                    )
+                    val timeState = rememberTextFieldState(timeText)
+                    LaunchedEffect(timeText) {
+                        timeState.setTextAndPlaceCursorAtEnd(timeText)
+                    }
+
+                    TextField(
+                        state = timeState,
+                        labelPosition = TextFieldLabelPosition.Inside(),
+                        shape = PillShape,
+                        colors = TextFieldDefaults.tonalColors(),
                         readOnly = true,
                         enabled = !isExternalEntry,
                         label = { Text(stringResource(R.string.home_label_time)) },
+                        contentPadding = PaddingValues(
+                            vertical = 10.dp,
+                            horizontal = 24.dp
+                        ),
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Schedule,
@@ -434,17 +475,17 @@ fun EditWaterDialog(
                 }
 
                 // Amount field
-                OutlinedTextField(
-                    shape = MaterialTheme.shapes.extraLargeIncreased,
-                    value = amountText,
-                    onValueChange = {
-                        if (!isExternalEntry) {
-                            amountText = it
-                            isError = false
-                        }
-                    },
+                TextField(
+                    state = amountState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
+                    shape = PillShape,
+                    colors = TextFieldDefaults.tonalColors(),
                     enabled = !isExternalEntry,
                     label = { Text(stringResource(R.string.home_label_amount_ml, unitShortLabel)) },
+                    contentPadding = PaddingValues(
+                        vertical = 10.dp,
+                        horizontal = 24.dp
+                    ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = if (volumeUnit == VolumeUnit.MILLILITRES) KeyboardType.Number else KeyboardType.Decimal
                     ),

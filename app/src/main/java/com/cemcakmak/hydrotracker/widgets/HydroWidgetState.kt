@@ -19,6 +19,7 @@ import com.cemcakmak.hydrotracker.data.models.PinnedQuickAddSlot
 import com.cemcakmak.hydrotracker.data.models.VolumeUnit
 import com.cemcakmak.hydrotracker.data.repository.UserRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.Json
 
 /**
  * Immutable snapshot of everything the home-screen widgets need to render.
@@ -38,6 +39,12 @@ data class HydroWidgetState(
     val useTransparentBackground: Boolean = false,
     val usePureBlack: Boolean = false,
     val usePureWhite: Boolean = false,
+    val useSquircleContainer: Boolean = true,
+    val showBeverageSegments: Boolean = false,
+    val showBeverageSegmentGaps: Boolean = true,
+    val useVibrantColors: Boolean = false,
+    val showSuccessAtGoal: Boolean = true,
+    val immersiveSegments: List<ImmersiveFillSegment> = emptyList(),
 ) {
     companion object {
         /** Safe fallback shown when the repository cannot be read (e.g. before onboarding). */
@@ -66,6 +73,14 @@ private val KEY_USE_DYNAMIC = booleanPreferencesKey("hydro_widget_use_dynamic")
 private val KEY_TRANSPARENT_BG = booleanPreferencesKey("hydro_widget_transparent_bg")
 private val KEY_PURE_BLACK = booleanPreferencesKey("hydro_widget_pure_black")
 private val KEY_PURE_WHITE = booleanPreferencesKey("hydro_widget_pure_white")
+private val KEY_USE_SQUIRCLE = booleanPreferencesKey("hydro_widget_use_squircle")
+private val KEY_SHOW_BEVERAGE_SEGMENTS = booleanPreferencesKey("hydro_widget_show_beverage_segments")
+private val KEY_SHOW_BEVERAGE_SEGMENT_GAPS = booleanPreferencesKey("hydro_widget_show_beverage_segment_gaps")
+private val KEY_USE_VIBRANT_COLORS = booleanPreferencesKey("hydro_widget_use_vibrant_colors")
+private val KEY_SHOW_SUCCESS_AT_GOAL = booleanPreferencesKey("hydro_widget_show_success_at_goal")
+private val KEY_IMMERSIVE_SEGMENTS = stringPreferencesKey("hydro_widget_immersive_segments")
+
+private val immersiveSegmentJson = Json { ignoreUnknownKeys = true }
 
 /** Shared quick-add capacity mirrored into both home-screen widget providers. */
 internal const val QUICK_ADD_SLOT_COUNT = 3
@@ -88,6 +103,12 @@ fun HydroWidgetState.writeTo(prefs: MutablePreferences) {
     prefs[KEY_TRANSPARENT_BG] = useTransparentBackground
     prefs[KEY_PURE_BLACK] = usePureBlack
     prefs[KEY_PURE_WHITE] = usePureWhite
+    prefs[KEY_USE_SQUIRCLE] = useSquircleContainer
+    prefs[KEY_SHOW_BEVERAGE_SEGMENTS] = showBeverageSegments
+    prefs[KEY_SHOW_BEVERAGE_SEGMENT_GAPS] = showBeverageSegmentGaps
+    prefs[KEY_USE_VIBRANT_COLORS] = useVibrantColors
+    prefs[KEY_SHOW_SUCCESS_AT_GOAL] = showSuccessAtGoal
+    prefs[KEY_IMMERSIVE_SEGMENTS] = immersiveSegmentJson.encodeToString(immersiveSegments)
     repeat(QUICK_ADD_SLOT_COUNT) { slot ->
         prefs.remove(quickAddVolumeKey(slot))
         prefs.remove(quickAddBeverageKey(slot))
@@ -130,6 +151,14 @@ fun Preferences.toHydroWidgetState(): HydroWidgetState {
         useTransparentBackground = this[KEY_TRANSPARENT_BG] ?: empty.useTransparentBackground,
         usePureBlack = this[KEY_PURE_BLACK] ?: empty.usePureBlack,
         usePureWhite = this[KEY_PURE_WHITE] ?: empty.usePureWhite,
+        useSquircleContainer = this[KEY_USE_SQUIRCLE] ?: empty.useSquircleContainer,
+        showBeverageSegments = this[KEY_SHOW_BEVERAGE_SEGMENTS] ?: empty.showBeverageSegments,
+        showBeverageSegmentGaps = this[KEY_SHOW_BEVERAGE_SEGMENT_GAPS] ?: empty.showBeverageSegmentGaps,
+        useVibrantColors = this[KEY_USE_VIBRANT_COLORS] ?: empty.useVibrantColors,
+        showSuccessAtGoal = this[KEY_SHOW_SUCCESS_AT_GOAL] ?: empty.showSuccessAtGoal,
+        immersiveSegments = this[KEY_IMMERSIVE_SEGMENTS]
+            ?.let { json -> runCatching { immersiveSegmentJson.decodeFromString<List<ImmersiveFillSegment>>(json) }.getOrNull() }
+            .orEmpty(),
     )
 }
 
@@ -172,6 +201,11 @@ object HydroWidgetStateLoader {
         val widgetPrefs = userRepository.widgetPreferences.first()
         val combos = waterRepository.getTopQuickAddCombos(AUTO_COMBO_FETCH_LIMIT)
         val quickAddSlots = resolveQuickAddSlots(combos, widgetPrefs.pinnedQuickAddSlots)
+        val immersiveSegments = if (widgetPrefs.showBeverageSegments) {
+            buildImmersiveFillSegments(waterRepository.getTodayEntries().first())
+        } else {
+            emptyList()
+        }
         Log.d(TAG, "📥 Loaded widget state: intake=${progress.currentIntake}, goal=${progress.dailyGoal}, progress=${progress.progress}")
         HydroWidgetState(
             currentIntake = progress.currentIntake,
@@ -185,6 +219,12 @@ object HydroWidgetStateLoader {
             useTransparentBackground = widgetPrefs.useTransparentBackground,
             usePureBlack = widgetPrefs.usePureBlack,
             usePureWhite = widgetPrefs.usePureWhite,
+            useSquircleContainer = widgetPrefs.useSquircleContainer,
+            showBeverageSegments = widgetPrefs.showBeverageSegments,
+            showBeverageSegmentGaps = widgetPrefs.showBeverageSegmentGaps,
+            useVibrantColors = widgetPrefs.useVibrantColors,
+            showSuccessAtGoal = widgetPrefs.showSuccessAtGoal,
+            immersiveSegments = immersiveSegments,
         )
     } catch (e: Exception) {
         Log.w(TAG, "❌ Failed to load widget state, falling back to defaults", e)

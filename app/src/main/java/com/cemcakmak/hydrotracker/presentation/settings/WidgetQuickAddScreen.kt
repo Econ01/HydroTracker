@@ -58,7 +58,6 @@ import com.cemcakmak.hydrotracker.ui.theme.extendedColorScheme
 import com.cemcakmak.hydrotracker.utils.VolumeUnitConverter
 import kotlinx.coroutines.flow.flowOf
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Suppress("UNUSED_PARAMETER")
 fun WidgetQuickAddScreen(
@@ -265,7 +264,7 @@ private fun QuickAddSlotRow(
     val beverageKey = pin?.beverageName ?: AUTO_KEY
 
     val beverage = pin?.let { BeverageType.fromStringOrDefault(it.beverageName) }
-    val (targetContainerColor, targetContentColor) = if (beverage != null) {
+    val [targetContainerColor, targetContentColor] = if (beverage != null) {
         MaterialTheme.extendedColorScheme.colorsFor(beverage)
     } else {
         MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -368,11 +367,18 @@ private fun ContainerPickerSheet(
     onPick: (ContainerPreset) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         Column(
             modifier = Modifier
@@ -441,7 +447,13 @@ private fun BeveragePickerSheet(
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     val beverages = remember(customBeverages) {
         BeverageType.getAllSorted().map { Triple(it.name, it.labelResId, it.iconResFilled) } +
             customBeverages.map { Triple(it.name, 0, BeverageIcons.resFor(it.iconKey)) }
@@ -449,7 +461,8 @@ private fun BeveragePickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         Column(
             modifier = Modifier
@@ -464,7 +477,7 @@ private fun BeveragePickerSheet(
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
-            beverages.forEachIndexed { index, (name, labelRes, iconRes) ->
+            beverages.forEachIndexed { index, [name, labelRes, iconRes] ->
                 SelectableOptionCard(
                     index = index,
                     size = beverages.size,

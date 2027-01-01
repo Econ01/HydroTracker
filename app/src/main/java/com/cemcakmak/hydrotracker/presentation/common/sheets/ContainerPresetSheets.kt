@@ -20,19 +20,57 @@
 
 package com.cemcakmak.hydrotracker.presentation.common.sheets
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextFieldLabelPosition
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.runtime.*
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,13 +89,14 @@ import androidx.compose.ui.unit.dp
 import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.models.ContainerPreset
 import com.cemcakmak.hydrotracker.data.models.VolumeUnit
+import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 import com.cemcakmak.hydrotracker.utils.ContainerIcon
 import com.cemcakmak.hydrotracker.utils.ContainerIconMapper
 import com.cemcakmak.hydrotracker.utils.VolumeUnitConverter
 import com.cemcakmak.hydrotracker.utils.parseLocaleNumber
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EditContainerPresetSheetContent(
     preset: ContainerPreset,
@@ -72,13 +111,20 @@ private fun EditContainerPresetSheetContent(
     val maxVolumeDisplay = VolumeUnitConverter.formatValue(maxVolumeMl, volumeUnit)
     val unitShortLabel = stringResource(volumeUnit.shortLabelResId)
 
-    var name by remember { mutableStateOf(preset.name) }
-    var volumeText by remember {
-        mutableStateOf(VolumeUnitConverter.formatValue(preset.volume, volumeUnit))
-    }
+    val nameState = rememberTextFieldState(preset.name)
+    val volumeState = rememberTextFieldState(VolumeUnitConverter.formatValue(preset.volume, volumeUnit))
+    val name = nameState.text.toString()
+    val volumeText = volumeState.text.toString()
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var nameError by remember { mutableStateOf(false) }
     var volumeError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(nameState) {
+        snapshotFlow { nameState.text.toString() }.collect { nameError = false }
+    }
+    LaunchedEffect(volumeState) {
+        snapshotFlow { volumeState.text.toString() }.collect { volumeError = false }
+    }
 
     // Icon selection state. Initialize with the preset's stored icon if available,
     // otherwise fall back to the volume-based auto icon.
@@ -140,45 +186,49 @@ private fun EditContainerPresetSheetContent(
         }
 
         // Name field
-        OutlinedTextField(
-            value = name,
-            onValueChange = {
-                name = it
-                nameError = false
-            },
+        TextField(
+            state = nameState,
+            labelPosition = TextFieldLabelPosition.Inside(),
             label = { Text(stringResource(R.string.container_name_label)) },
+            contentPadding = PaddingValues(
+                vertical = 10.dp,
+                horizontal = 24.dp
+            ),
             placeholder = { Text(stringResource(R.string.container_name_placeholder)) },
             isError = nameError,
             supportingText = if (nameError) {
                 { Text(stringResource(R.string.error_name_required)) }
             } else null,
-            singleLine = true,
-            shape = RoundedCornerShape(50.dp),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = PillShape,
+            colors = TextFieldDefaults.tonalColors(),
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 60.dp)
         )
 
         // Volume field
-        OutlinedTextField(
-            value = volumeText,
-            onValueChange = {
-                volumeText = it
-                volumeError = false
-            },
+        TextField(
+            state = volumeState,
+            labelPosition = TextFieldLabelPosition.Inside(),
             label = { Text(stringResource(R.string.container_volume_label, unitShortLabel)) },
+            contentPadding = PaddingValues(
+                vertical = 10.dp,
+                horizontal = 24.dp
+            ),
             placeholder = { Text(stringResource(R.string.container_volume_placeholder)) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (volumeUnit == VolumeUnit.MILLILITRES) KeyboardType.Number else KeyboardType.Decimal
             ),
             isError = volumeError,
-            shape = RoundedCornerShape(50.dp),
             supportingText = if (volumeError) {
                 { Text(stringResource(R.string.container_volume_error, minVolumeDisplay, maxVolumeDisplay)) }
             } else {
                 null
             },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = PillShape,
+            colors = TextFieldDefaults.tonalColors(),
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 60.dp)
@@ -431,7 +481,6 @@ private fun ContainerIconImage(
  * a container icon. Shows the outlined icon when unchecked and the filled icon
  * when checked.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun IconPickerToggleGroup(
     selectedIcon: ContainerIcon,
@@ -475,7 +524,7 @@ private fun IconPickerToggleGroup(
 /**
  * Bottom sheet for editing an existing container preset
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditContainerPresetBottomSheet(
     preset: ContainerPreset,
@@ -484,10 +533,17 @@ fun EditContainerPresetBottomSheet(
     onSave: (name: String, volume: Double, iconType: String, iconName: String) -> Unit,
     onDelete: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         EditContainerPresetSheetContent(
             preset = preset,
@@ -498,7 +554,6 @@ fun EditContainerPresetBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddContainerPresetSheetContent(
     volumeUnit: VolumeUnit,
@@ -511,10 +566,19 @@ private fun AddContainerPresetSheetContent(
     val maxVolumeDisplay = VolumeUnitConverter.formatValue(maxVolumeMl, volumeUnit)
     val unitShortLabel = stringResource(volumeUnit.shortLabelResId)
 
-    var name by remember { mutableStateOf("") }
-    var volumeText by remember { mutableStateOf("") }
+    val nameState = rememberTextFieldState()
+    val volumeState = rememberTextFieldState()
+    val name = nameState.text.toString()
+    val volumeText = volumeState.text.toString()
     var nameError by remember { mutableStateOf(false) }
     var volumeError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(nameState) {
+        snapshotFlow { nameState.text.toString() }.collect { nameError = false }
+    }
+    LaunchedEffect(volumeState) {
+        snapshotFlow { volumeState.text.toString() }.collect { volumeError = false }
+    }
 
     // Icon selection state. Default to a medium glass icon until a volume is entered.
     var selectedIcon by remember {
@@ -570,43 +634,47 @@ private fun AddContainerPresetSheetContent(
         }
 
         // Name field
-        OutlinedTextField(
-            value = name,
-            onValueChange = {
-                name = it
-                nameError = false
-            },
+        TextField(
+            state = nameState,
+            labelPosition = TextFieldLabelPosition.Inside(),
             label = { Text(stringResource(R.string.container_name_label)) },
+            contentPadding = PaddingValues(
+                vertical = 10.dp,
+                horizontal = 24.dp
+            ),
             placeholder = { Text(stringResource(R.string.container_name_placeholder)) },
             isError = nameError,
-            shape = RoundedCornerShape(50.dp),
             supportingText = if (nameError) {
                 { Text(stringResource(R.string.error_name_required)) }
             } else null,
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = PillShape,
+            colors = TextFieldDefaults.tonalColors(),
             modifier = Modifier.fillMaxWidth()
         )
 
         // Volume field
-        OutlinedTextField(
-            value = volumeText,
-            onValueChange = {
-                volumeText = it
-                volumeError = false
-            },
+        TextField(
+            state = volumeState,
+            labelPosition = TextFieldLabelPosition.Inside(),
             label = { Text(stringResource(R.string.container_volume_label, unitShortLabel)) },
+            contentPadding = PaddingValues(
+                vertical = 10.dp,
+                horizontal = 24.dp
+            ),
             placeholder = { Text(stringResource(R.string.container_volume_placeholder)) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (volumeUnit == VolumeUnit.MILLILITRES) KeyboardType.Number else KeyboardType.Decimal
             ),
             isError = volumeError,
-            shape = RoundedCornerShape(50.dp),
             supportingText = if (volumeError) {
                 { Text(stringResource(R.string.container_volume_error, minVolumeDisplay, maxVolumeDisplay)) }
             } else {
                 { Text(stringResource(R.string.container_icon_picker_hint)) }
             },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = PillShape,
+            colors = TextFieldDefaults.tonalColors(),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -656,17 +724,24 @@ private fun AddContainerPresetSheetContent(
 /**
  * Bottom sheet for adding a new container preset
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddContainerPresetBottomSheet(
     volumeUnit: VolumeUnit,
     onDismiss: () -> Unit,
     onAdd: (name: String, volume: Double, iconType: String, iconName: String) -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        shape = SquircleShape()
     ) {
         AddContainerPresetSheetContent(volumeUnit = volumeUnit, onAdd = onAdd)
     }

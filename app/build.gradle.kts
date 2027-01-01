@@ -17,8 +17,8 @@ if (localPropertiesFile.exists()) {
 
 // Optional build-only overrides used by the local update-test APK generator. Release defaults
 // remain unchanged unless these properties are explicitly supplied on the Gradle command line.
-val configuredVersionCode = (findProperty("hydroVersionCode") as String?)?.toIntOrNull() ?: 46
-val configuredVersionName = findProperty("hydroVersionName") as String? ?: "2.1.1"
+val configuredVersionCode = (findProperty("hydroVersionCode") as String?)?.toIntOrNull() ?: 47
+val configuredVersionName = findProperty("hydroVersionName") as String? ?: "2.2"
 val configuredDebugApplicationIdSuffix = findProperty("hydroApplicationIdSuffix") as String? ?: ".debug"
 
 android {
@@ -213,7 +213,9 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.glance.preview)
-    debugImplementation(libs.androidx.glance.appwidget.preview)
+    // Studio 2026.3.1 does not load this adapter reliably from debugImplementation when
+    // rendering Glance previews declared in main. It has no production runtime call sites.
+    implementation(libs.androidx.glance.appwidget.preview)
 
     // Google Play Store (never included in the GitHub or F-Droid artefacts)
     "playImplementation"(libs.review.ktx)

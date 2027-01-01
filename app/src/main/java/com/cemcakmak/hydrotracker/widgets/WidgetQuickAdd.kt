@@ -33,7 +33,7 @@ internal data class WidgetCardColours(
     val content: ColorProvider,
 )
 
-private data class ColorFamily(
+internal data class ColorFamily(
     val color: Color,
     val onColor: Color,
     val container: Color,
@@ -41,7 +41,7 @@ private data class ColorFamily(
 )
 
 /** The four colour roles of [beverage] within this scheme. Unknown/custom beverages use water. */
-private fun ExtendedColorScheme.familyOf(beverage: BeverageType): ColorFamily = when (beverage) {
+internal fun ExtendedColorScheme.familyOf(beverage: BeverageType): ColorFamily = when (beverage) {
     BeverageType.WATER -> ColorFamily(water, onWater, waterContainer, onWaterContainer)
     BeverageType.COFFEE -> ColorFamily(coffee, onCoffee, coffeeContainer, onCoffeeContainer)
     BeverageType.TEA -> ColorFamily(tea, onTea, teaContainer, onTeaContainer)
@@ -62,13 +62,13 @@ private fun ExtendedColorScheme.familyOf(beverage: BeverageType): ColorFamily = 
  * The extended colour scheme in light and dark variants, harmonized with the same primary the
  * widget chrome uses: Material You dynamic colours on API 31+ (unless [useDynamicColors] is
  * off), the HYDRO_THEME palette otherwise. Falls back to the HYDRO primary when dynamic
- * colours are unavailable (e.g. Design previews).
+ * colours are unavailable.
  */
 internal fun widgetExtendedColors(
     context: Context,
     useDynamicColors: Boolean = true,
 ): Pair<ExtendedColorScheme, ExtendedColorScheme> {
-    val (lightPrimary, darkPrimary) = if (useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val [lightPrimary, darkPrimary] = if (useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         runCatching {
             dynamicLightColorScheme(context).primary to dynamicDarkColorScheme(context).primary
         }.getOrElse {
@@ -92,7 +92,7 @@ internal fun beverageCardColours(
     useDynamicColors: Boolean = true,
 ): WidgetCardColours {
     val beverage = BeverageType.fromStringOrDefault(beverageName)
-    val (light, dark) = widgetExtendedColors(context, useDynamicColors)
+    val [light, dark] = widgetExtendedColors(context, useDynamicColors)
     val day = light.familyOf(beverage)
     val night = dark.familyOf(beverage)
     return WidgetCardColours(

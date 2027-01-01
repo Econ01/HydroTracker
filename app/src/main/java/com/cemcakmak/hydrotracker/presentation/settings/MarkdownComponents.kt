@@ -56,9 +56,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.cemcakmak.hydrotracker.R
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 
 /**
@@ -78,7 +80,13 @@ internal fun MarkdownBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
     val loadingText = stringResource(R.string.markdown_loading)
     val errorTemplate = stringResource(R.string.markdown_error_loading)
     var content by remember { mutableStateOf(loadingText) }
@@ -88,6 +96,8 @@ internal fun MarkdownBottomSheet(
             withContext(Dispatchers.IO) {
                 context.assets.open(assetFileName).bufferedReader().use { it.readText() }
             }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (e: Exception) {
             errorTemplate.format(assetFileName, e.message)
         }
@@ -96,6 +106,7 @@ internal fun MarkdownBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = SquircleShape(),
         modifier = Modifier.fillMaxHeight()
     ) {
         Column(
@@ -213,7 +224,7 @@ internal fun MarkdownText(
                     )
                 }
                 trimmed.startsWith("- ") || trimmed.startsWith("• ") -> {
-                    val bulletText = if (trimmed.startsWith("- ")) trimmed.substring(2) else trimmed.substring(2)
+                    val bulletText = trimmed.substring(2)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
@@ -25,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cemcakmak.hydrotracker.R
 import com.cemcakmak.hydrotracker.data.models.BeverageType
+import com.cemcakmak.hydrotracker.presentation.common.shapes.PillShape
+import com.cemcakmak.hydrotracker.presentation.common.shapes.SquircleShape
 import com.cemcakmak.hydrotracker.ui.theme.HydroTrackerTheme
 
 /**
@@ -57,13 +62,14 @@ object BeverageIcons {
 private const val MIN_PERCENT = 1
 private const val MAX_PERCENT = 500
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddCustomBeverageSheetContent(
     onAdd: (name: String, hydrationMultiplier: Double, iconKey: String) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var percentText by remember { mutableStateOf("100") }
+    val nameState = rememberTextFieldState()
+    val percentState = rememberTextFieldState("100")
+    val name = nameState.text.toString()
+    val percentText = percentState.text.toString()
     var iconKey by remember { mutableStateOf(BeverageIcons.DEFAULT_KEY) }
     var nameError by remember { mutableStateOf(false) }
     var percentError by remember { mutableStateOf(false) }
@@ -78,10 +84,10 @@ private fun AddCustomBeverageSheetContent(
         BeverageSheetHeader(title = stringResource(R.string.beverage_add), iconKey = iconKey)
 
         BeverageFormFields(
-            name = name,
-            onNameChange = { name = it; nameError = false },
-            percentText = percentText,
-            onPercentChange = { percentText = it; percentError = false },
+            nameState = nameState,
+            onNameChange = { nameError = false },
+            percentState = percentState,
+            onPercentChange = { percentError = false },
             iconKey = iconKey,
             onIconKeyChange = { iconKey = it },
             nameError = nameError,
@@ -127,19 +133,28 @@ private fun AddCustomBeverageSheetContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddCustomBeverageBottomSheet(
     onDismiss: () -> Unit,
     onAdd: (name: String, hydrationMultiplier: Double, iconKey: String) -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = SquircleShape()
+    ) {
         AddCustomBeverageSheetContent(onAdd = onAdd)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EditCustomBeverageSheetContent(
     initialName: String,
@@ -148,8 +163,10 @@ private fun EditCustomBeverageSheetContent(
     onSave: (name: String, hydrationMultiplier: Double, iconKey: String) -> Unit,
     onDelete: () -> Unit
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var percentText by remember { mutableStateOf((initialMultiplier * 100).toInt().toString()) }
+    val nameState = rememberTextFieldState(initialName)
+    val percentState = rememberTextFieldState((initialMultiplier * 100).toInt().toString())
+    val name = nameState.text.toString()
+    val percentText = percentState.text.toString()
     var iconKey by remember { mutableStateOf(initialIconKey) }
     var nameError by remember { mutableStateOf(false) }
     var percentError by remember { mutableStateOf(false) }
@@ -165,10 +182,10 @@ private fun EditCustomBeverageSheetContent(
         BeverageSheetHeader(title = stringResource(R.string.beverage_edit_title), iconKey = iconKey)
 
         BeverageFormFields(
-            name = name,
-            onNameChange = { name = it; nameError = false },
-            percentText = percentText,
-            onPercentChange = { percentText = it; percentError = false },
+            nameState = nameState,
+            onNameChange = { nameError = false },
+            percentState = percentState,
+            onPercentChange = { percentError = false },
             iconKey = iconKey,
             onIconKeyChange = { iconKey = it },
             nameError = nameError,
@@ -316,7 +333,7 @@ private fun EditCustomBeverageSheetContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditCustomBeverageBottomSheet(
     initialName: String,
@@ -326,8 +343,18 @@ fun EditCustomBeverageBottomSheet(
     onSave: (name: String, hydrationMultiplier: Double, iconKey: String) -> Unit,
     onDelete: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = SquircleShape()
+    ) {
         EditCustomBeverageSheetContent(
             initialName = initialName,
             initialMultiplier = initialMultiplier,
@@ -338,7 +365,6 @@ fun EditCustomBeverageBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PresetBeverageSheetContent(
     type: BeverageType,
@@ -427,7 +453,7 @@ private fun PresetBeverageSheetContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PresetBeverageBottomSheet(
     type: BeverageType,
@@ -435,8 +461,18 @@ fun PresetBeverageBottomSheet(
     onToggleHidden: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded
+        )
+    )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = SquircleShape()
+    ) {
         PresetBeverageSheetContent(
             type = type,
             isHidden = isHidden,
@@ -445,7 +481,6 @@ fun PresetBeverageBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BeverageSheetHeader(title: String, iconKey: String) {
     Row(
@@ -471,38 +506,53 @@ private fun BeverageSheetHeader(title: String, iconKey: String) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BeverageFormFields(
-    name: String,
-    onNameChange: (String) -> Unit,
-    percentText: String,
-    onPercentChange: (String) -> Unit,
+    nameState: TextFieldState,
+    onNameChange: () -> Unit,
+    percentState: TextFieldState,
+    onPercentChange: () -> Unit,
     iconKey: String,
     onIconKeyChange: (String) -> Unit,
     nameError: Boolean,
     percentError: Boolean
 ) {
-    OutlinedTextField(
-        value = name,
-        onValueChange = onNameChange,
+    LaunchedEffect(nameState) {
+        snapshotFlow { nameState.text.toString() }.collect { onNameChange() }
+    }
+    LaunchedEffect(percentState) {
+        snapshotFlow { percentState.text.toString() }.collect { onPercentChange() }
+    }
+
+    TextField(
+        state = nameState,
+        labelPosition = TextFieldLabelPosition.Inside(),
         label = { Text(stringResource(R.string.beverage_name_label)) },
+        contentPadding = PaddingValues(
+            vertical = 10.dp,
+            horizontal = 24.dp
+        ),
         placeholder = { Text(stringResource(R.string.beverage_name_placeholder)) },
         isError = nameError,
         supportingText = if (nameError) {
             { Text(stringResource(R.string.error_name_required)) }
         } else null,
-        singleLine = true,
-        shape = RoundedCornerShape(50.dp),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        shape = PillShape,
+        colors = TextFieldDefaults.tonalColors(),
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 60.dp)
     )
 
-    OutlinedTextField(
-        value = percentText,
-        onValueChange = onPercentChange,
+    TextField(
+        state = percentState,
+        labelPosition = TextFieldLabelPosition.Inside(),
         label = { Text(stringResource(R.string.beverage_effectiveness_label)) },
+        contentPadding = PaddingValues(
+            vertical = 10.dp,
+            horizontal = 24.dp
+        ),
         placeholder = { Text(stringResource(R.string.beverage_effectiveness_placeholder)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         isError = percentError,
@@ -511,8 +561,9 @@ private fun BeverageFormFields(
         } else {
             { Text(stringResource(R.string.beverage_effectiveness_hint)) }
         },
-        singleLine = true,
-        shape = RoundedCornerShape(50.dp),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        shape = PillShape,
+        colors = TextFieldDefaults.tonalColors(),
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 60.dp)

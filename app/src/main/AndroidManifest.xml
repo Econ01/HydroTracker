@@ -145,6 +145,20 @@
                 android:resource="@xml/hydro_quick_add_widget_info" />
         </receiver>
 
+        <!-- Immersive whole-container hydration widget (2x1 by default, resizable) -->
+        <receiver
+            android:name=".widgets.HydroImmersiveWidget"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/widget_immersive_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hydro_immersive_widget_info" />
+        </receiver>
+
         <!-- File Provider for camera image capture -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -55,6 +55,42 @@ class HydroNotificationEngagementTest {
     }
 
     @Test
+    fun `automatic suspension requires opt in even above the threshold`() {
+        val profile = testProfile()
+
+        assertFalse(
+            HydroNotificationScheduler.shouldAutomaticallySuspend(
+                userProfile = profile,
+                ignoredCount = HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT
+            )
+        )
+        assertFalse(
+            HydroNotificationScheduler.shouldAutomaticallySuspend(
+                userProfile = profile,
+                ignoredCount = HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT + 1
+            )
+        )
+    }
+
+    @Test
+    fun `opted in automatic suspension starts at the threshold`() {
+        val profile = testProfile().copy(autoPauseRemindersEnabled = true)
+
+        assertFalse(
+            HydroNotificationScheduler.shouldAutomaticallySuspend(
+                userProfile = profile,
+                ignoredCount = HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT - 1
+            )
+        )
+        assertTrue(
+            HydroNotificationScheduler.shouldAutomaticallySuspend(
+                userProfile = profile,
+                ignoredCount = HydroNotificationScheduler.AUTOMATIC_SUSPEND_IGNORED_COUNT
+            )
+        )
+    }
+
+    @Test
     @Suppress("DEPRECATION")
     fun `automatic suspension preserves the final reminder and only schedules resume`() {
         scheduleHydrationAlarm()
