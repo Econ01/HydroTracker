@@ -101,11 +101,27 @@ fun GlanceModifier.widgetSurface(
 }
 
 /** A copy of this context whose configuration forces the given night mode. */
-private fun Context.withNightMode(night: Boolean): Context {
+internal fun Context.withNightMode(night: Boolean): Context {
     val config = Configuration(resources.configuration)
     config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
         if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
     return createConfigurationContext(config)
+}
+
+/** Resolves the active widget-background colour, including pure black/white overrides. */
+@Composable
+internal fun currentWidgetBackgroundColor(
+    pureBlack: Boolean,
+    pureWhite: Boolean,
+): Color {
+    val context = LocalContext.current
+    val isNight = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+        Configuration.UI_MODE_NIGHT_YES
+    return when {
+        pureWhite && !isNight -> Color.White
+        pureBlack && isNight -> Color.Black
+        else -> GlanceTheme.colors.widgetBackground.getColor(context.withNightMode(isNight))
+    }
 }
 
 /** Total space occupied by the standard [WidgetHeader] and the spacer below it. */

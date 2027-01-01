@@ -1,10 +1,15 @@
-[Unreleased]
-Fixed
-- Fixed incorrect icon colour in notification settings
+[2.2]
+Added
+- HydroTracker Immersive: a new resizable widget with horizontal one-row and larger vertical layouts, Squircle or launcher-shaped containers, quick add, and a goal celebration
+- New Immersive appearance controls for Squircle, beverage colours, segment gaps, vibrant colours, and Success at goal
 
 Changed
 - Automatic pausing after two consecutive missed reminders is now optional and disabled by default
 - Added a pause-after-missed-reminders option in Notifications settings
+- Improved compact layouts, text contrast, quick-add placement, and RTL support
+
+Fixed
+- Fixed incorrect icon colour in notification settings
 
 [2.1.1]
 Fixed

@@ -11,9 +11,9 @@ import androidx.glance.appwidget.updateAll
  * Called from the data layer (e.g. [com.cemcakmak.hydrotracker.data.database.repository.WaterIntakeRepository])
  * whenever hydration data changes. Never throws — widget updates must not break app flows.
  *
- * One snapshot is mirrored into every hydration and quick-actions instance before either provider
- * is refreshed. A live Glance session recomposes from that state store on every update, so this
- * ordering guarantees current data even when only the quick-actions provider is placed.
+ * One snapshot is mirrored into every hydration, quick-actions and Immersive instance before any
+ * provider is refreshed. A live Glance session recomposes from that state store on every update, so
+ * this ordering guarantees current data even when only one provider is placed.
  */
 object HydroWidgetUpdater {
 
@@ -24,14 +24,23 @@ object HydroWidgetUpdater {
             val manager = GlanceAppWidgetManager(context)
             val hydrationIds = manager.getGlanceIds(HydroLargeGlanceWidget::class.java)
             val quickAddIds = manager.getGlanceIds(HydroQuickAddGlanceWidget::class.java)
-            if (hydrationIds.isEmpty() && quickAddIds.isEmpty()) return
+            val immersiveIds = manager.getGlanceIds(HydroImmersiveGlanceWidget::class.java)
+            if (hydrationIds.isEmpty() && quickAddIds.isEmpty() && immersiveIds.isEmpty()) return
 
             val state = HydroWidgetStateLoader.load(context)
-            (hydrationIds + quickAddIds).forEach { glanceId ->
+            buildList {
+                addAll(hydrationIds)
+                addAll(quickAddIds)
+                addAll(immersiveIds)
+            }.forEach { glanceId ->
                 updateAppWidgetState(context, glanceId) { prefs -> state.writeTo(prefs) }
             }
 
-            val widgets = listOf(HydroLargeGlanceWidget(), HydroQuickAddGlanceWidget())
+            val widgets = listOf(
+                HydroLargeGlanceWidget(),
+                HydroQuickAddGlanceWidget(),
+                HydroImmersiveGlanceWidget(),
+            )
             widgets.forEach { widget ->
                 try {
                     widget.updateAll(context)

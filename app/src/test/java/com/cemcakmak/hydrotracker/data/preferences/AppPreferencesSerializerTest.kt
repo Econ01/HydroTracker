@@ -6,6 +6,7 @@ import com.cemcakmak.hydrotracker.data.models.ActivityLevel
 import com.cemcakmak.hydrotracker.data.models.AgeGroup
 import com.cemcakmak.hydrotracker.data.models.Gender
 import com.cemcakmak.hydrotracker.data.models.UserProfile
+import com.cemcakmak.hydrotracker.data.models.WidgetPreferences
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,6 +42,37 @@ class AppPreferencesSerializerTest {
         )
 
         assertTrue(requireNotNull(restored.profile).autoPauseRemindersEnabled)
+    }
+
+    @Test
+    fun `immersive widget preferences use defaults and survive serialisation`() = runBlocking {
+        val defaults = WidgetPreferences()
+        assertTrue(defaults.useSquircleContainer)
+        assertFalse(defaults.showBeverageSegments)
+        assertTrue(defaults.showBeverageSegmentGaps)
+        assertFalse(defaults.useVibrantColors)
+        assertTrue(defaults.showSuccessAtGoal)
+
+        val original = AppPreferences(
+            widget = defaults.copy(
+                useSquircleContainer = false,
+                showBeverageSegments = true,
+                showBeverageSegmentGaps = false,
+                useVibrantColors = true,
+                showSuccessAtGoal = false,
+            )
+        )
+        val output = ByteArrayOutputStream()
+        AppPreferencesSerializer.writeTo(original, output)
+        val restored = AppPreferencesSerializer.readFrom(
+            ByteArrayInputStream(output.toByteArray())
+        )
+
+        assertFalse(restored.widget.useSquircleContainer)
+        assertTrue(restored.widget.showBeverageSegments)
+        assertFalse(restored.widget.showBeverageSegmentGaps)
+        assertTrue(restored.widget.useVibrantColors)
+        assertFalse(restored.widget.showSuccessAtGoal)
     }
 
     private fun testProfile() = UserProfile(

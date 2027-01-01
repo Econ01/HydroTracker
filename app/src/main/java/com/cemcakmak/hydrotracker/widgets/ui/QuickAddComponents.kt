@@ -137,7 +137,7 @@ internal fun slotCardModel(
     val beverage = matchingBeverage ?: BeverageType.fromStringOrDefault(slot.beverageName)
     val isCustom = matchingBeverage == null && beverage == BeverageType.WATER &&
         slot.beverageName !in LEGACY_WATER_BEVERAGE_NAMES
-    val (label, iconRes, beverageKey) = when {
+    val [label, iconRes, beverageKey] = when {
         isCustom -> Triple(slot.beverageName, R.drawable.water_drop_filled, slot.beverageName)
         beverage != BeverageType.WATER -> Triple(
             context.getString(beverage.labelResId),
@@ -366,7 +366,7 @@ internal fun CompactQuickAddCard(
 }
 
 /** Caps compact typography by both card height and the actual horizontal space available. */
-private fun compactTextSize(
+internal fun compactTextSize(
     height: Dp,
     availableWidth: Dp?,
     heightFactor: Float,

@@ -201,6 +201,94 @@ fun WidgetSettingsScreen(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SettingsSectionHeader(stringResource(R.string.widget_settings_immersive_header))
+                        Column {
+                            val showSegments = widgetPreferences.showBeverageSegments
+                            val immersiveRows = if (showSegments) 5 else 3
+                            SettingsGroupCard(index = 0, size = immersiveRows) {
+                                WidgetSwitchRow(
+                                    iconResOn = R.drawable.rounded_corner_filled,
+                                    iconResOff = R.drawable.rounded_corner,
+                                    title = stringResource(R.string.widget_settings_squircle_title),
+                                    description = stringResource(R.string.widget_settings_squircle_desc),
+                                    checked = widgetPreferences.useSquircleContainer,
+                                    onCheckedChange = {
+                                        onWidgetPreferencesChange(widgetPreferences.copy(useSquircleContainer = it))
+                                    }
+                                )
+                            }
+                            SettingsGroupCard(index = 1, size = immersiveRows) {
+                                WidgetSwitchRow(
+                                    iconResOn = R.drawable.palette_filled,
+                                    iconResOff = R.drawable.palette,
+                                    title = stringResource(R.string.widget_settings_segments_title),
+                                    description = stringResource(R.string.widget_settings_segments_desc),
+                                    checked = showSegments,
+                                    onCheckedChange = {
+                                        onWidgetPreferencesChange(widgetPreferences.copy(showBeverageSegments = it))
+                                    }
+                                )
+                            }
+                            AnimatedVisibility(
+                                visible = showSegments,
+                                enter = fadeIn(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()) +
+                                        expandVertically(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()),
+                                exit = fadeOut(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()) +
+                                        shrinkVertically(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec())
+                            ) {
+                                SettingsGroupCard(index = 2, size = immersiveRows) {
+                                    WidgetSwitchRow(
+                                        iconResOn = R.drawable.splitscreen_filled,
+                                        iconResOff = R.drawable.splitscreen,
+                                        title = stringResource(R.string.widget_settings_segment_gaps_title),
+                                        description = stringResource(R.string.widget_settings_segment_gaps_desc),
+                                        checked = widgetPreferences.showBeverageSegmentGaps,
+                                        onCheckedChange = {
+                                            onWidgetPreferencesChange(
+                                                widgetPreferences.copy(showBeverageSegmentGaps = it)
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            AnimatedVisibility(
+                                visible = showSegments,
+                                enter = fadeIn(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()) +
+                                        expandVertically(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()),
+                                exit = fadeOut(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec()) +
+                                        shrinkVertically(animationSpec = MaterialTheme.motionScheme.slowSpatialSpec())
+                            ) {
+                                SettingsGroupCard(index = 3, size = immersiveRows) {
+                                    WidgetSwitchRow(
+                                        iconResOn = R.drawable.palette_filled,
+                                        iconResOff = R.drawable.palette,
+                                        title = stringResource(R.string.widget_settings_vibrant_colours_title),
+                                        description = stringResource(R.string.widget_settings_vibrant_colours_desc),
+                                        checked = widgetPreferences.useVibrantColors,
+                                        onCheckedChange = {
+                                            onWidgetPreferencesChange(
+                                                widgetPreferences.copy(useVibrantColors = it)
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            SettingsGroupCard(index = if (showSegments) 4 else 2, size = immersiveRows) {
+                                WidgetSwitchRow(
+                                    iconResOn = R.drawable.award_star_filled,
+                                    iconResOff = R.drawable.award_star,
+                                    title = stringResource(R.string.widget_settings_success_title),
+                                    description = stringResource(R.string.widget_settings_success_desc),
+                                    checked = widgetPreferences.showSuccessAtGoal,
+                                    onCheckedChange = {
+                                        onWidgetPreferencesChange(widgetPreferences.copy(showSuccessAtGoal = it))
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SettingsSectionHeader(stringResource(R.string.widget_settings_quickadd_title))
                         val haptics = LocalHapticFeedback.current
                         SettingsGroupCard(

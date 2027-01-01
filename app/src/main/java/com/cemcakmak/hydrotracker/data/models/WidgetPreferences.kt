@@ -19,6 +19,11 @@ data class WidgetPreferences(
     val useTransparentBackground: Boolean = false, // Fully transparent surface, header hidden
     val usePureBlack: Boolean = false, // Dark-mode surface -> Color.Black
     val usePureWhite: Boolean = false, // Light-mode surface -> Color.White
+    val useSquircleContainer: Boolean = true, // Immersive: Squircle vs launcher/system shape
+    val showBeverageSegments: Boolean = false, // Immersive: chronological beverage colours
+    val showBeverageSegmentGaps: Boolean = true, // Immersive: outer/inter-segment gaps + inner corners
+    val useVibrantColors: Boolean = false, // Immersive: main colours on, container colours off
+    val showSuccessAtGoal: Boolean = true, // Immersive: replace fill with success at 100%
     val pinnedQuickAddSlots: List<PinnedQuickAddSlot> = emptyList(), // Empty = all slots auto
 )
 
