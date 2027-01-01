@@ -581,6 +581,7 @@ private fun CrowdinContributorPill(
         )
     }
     val isElise = contributor.username == "elixe11"
+    val isCem = contributor.username == "Econ01"
 
     Surface(
         modifier = modifier.clearAndSetSemantics {
@@ -596,11 +597,18 @@ private fun CrowdinContributorPill(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            if (flags.isNotEmpty()) {
+            if (flags.isNotEmpty() && !isCem) {
                 Text(
                     text = flags.joinToString(" "),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2
+                )
+            }
+            if (isCem) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.radiation_filled),
+                    contentDescription = null,
+                    modifier = Modifier.size(MaterialTheme.typography.labelLarge.fontSize.value.dp)
                 )
             }
             Text(
@@ -832,6 +840,16 @@ private val previewCrowdinContributors = listOf(
         username = "elixe11",
         languages = listOf(
             CrowdinLanguage("de", "German")
+        ),
+        translatedWords = 114,
+        approvedWords = 465
+    ),
+    CrowdinContributor(
+        username = "Econ01",
+        languages = listOf(
+            CrowdinLanguage("de", "German"),
+            CrowdinLanguage("tr", "Turkish"),
+            CrowdinLanguage("ru", "Russian"),
         ),
         translatedWords = 114,
         approvedWords = 465
