@@ -62,11 +62,40 @@
             </intent-filter>
         </activity>
 
-        <!-- Regular launcher icons follow the system theme. MainActivity remains enabled so
-             explicit notification and Health Connect intents are unaffected by alias changes. -->
+        <!-- Regular launcher icons follow the system theme. The original component names carry
+             the default dynamic colours; fixed aliases preserve the blue-droplet opt-out.
+             MainActivity remains enabled for explicit notification and Health Connect intents. -->
         <activity-alias
             android:name=".LauncherLight"
             android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dynamic"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round_dynamic"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dynamic_dark"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round_dynamic_dark"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLight"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="@string/app_name"
@@ -79,7 +108,7 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".LauncherDark"
+            android:name=".LauncherFixedDark"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"

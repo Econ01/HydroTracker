@@ -565,6 +565,8 @@
     <string name="color_source_hydro">Синий HydroTracker</string>
     <string name="color_source_dynamic">Динамические цвета</string>
     <string name="color_source_dynamic_desc">Цвета из обоев</string>
+    <string name="launcher_icon_dynamic_colour">Dynamic Launcher Icon Colour</string>
+    <string name="launcher_icon_dynamic_colour_desc">System primary colour for the launcher droplet</string>
     <!-- Week start day -->
     <string name="weekday_sunday">Воскресенье</string>
     <string name="weekday_monday">Понедельник</string>

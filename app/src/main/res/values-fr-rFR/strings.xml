@@ -553,6 +553,8 @@
     <string name="color_source_hydro">Bleu HydroTracker</string>
     <string name="color_source_dynamic">Couleurs dynamiques</string>
     <string name="color_source_dynamic_desc">Couleurs de ton fond d\'écran</string>
+    <string name="launcher_icon_dynamic_colour">Dynamic Launcher Icon Colour</string>
+    <string name="launcher_icon_dynamic_colour_desc">System primary colour for the launcher droplet</string>
     <!-- Week start day -->
     <string name="weekday_sunday">Dimanche</string>
     <string name="weekday_monday">Lundi</string>

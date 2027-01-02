@@ -9,22 +9,45 @@ import android.util.Log
 import com.cemcakmak.hydrotracker.MainActivity
 
 /**
- * Selects the regular launcher icon that matches the device's current night mode.
+ * Selects the regular launcher icon for the device's night mode and dynamic-colour preference.
  *
- * The real activity always remains enabled. Only the two launcher aliases are switched, so
- * existing explicit intents to [MainActivity] continue to work in either theme.
+ * The real activity always remains enabled. Only launcher aliases are switched, so existing
+ * explicit intents to [MainActivity] continue to work with every icon variant.
  */
 object LauncherIconManager {
     internal const val LIGHT_ALIAS = "LauncherLight"
     internal const val DARK_ALIAS = "LauncherDark"
+    internal const val FIXED_LIGHT_ALIAS = "LauncherFixedLight"
+    internal const val FIXED_DARK_ALIAS = "LauncherFixedDark"
 
     private const val TAG = "LauncherIconManager"
 
-    /** Applies the icon for the current system theme, independently of the in-app theme setting. */
-    fun syncWithSystemTheme(context: Context) {
+    private data class Alias(val name: String, val enabledByDefault: Boolean = false)
+
+    private data class AliasState(
+        val alias: Alias,
+        val component: ComponentName,
+        val enabled: Boolean,
+    )
+
+    // LauncherLight is the sole manifest-enabled entry. Its resources use a fixed-blue fallback
+    // below Android 12, so default-on dynamic colour remains safe on every supported API level.
+    private val aliases = listOf(
+        Alias(LIGHT_ALIAS, enabledByDefault = true),
+        Alias(DARK_ALIAS),
+        Alias(FIXED_LIGHT_ALIAS),
+        Alias(FIXED_DARK_ALIAS),
+    )
+
+    /** Applies the current system theme and the independent launcher dynamic-colour preference. */
+    fun syncWithSystemTheme(context: Context, useDynamicColor: Boolean) {
         val applicationContext = context.applicationContext
         val uiMode = applicationContext.resources.configuration.uiMode
-        sync(applicationContext, useDarkIcon = usesDarkIcon(uiMode))
+        sync(
+            context = applicationContext,
+            useDarkIcon = usesDarkIcon(uiMode),
+            useDynamicColor = useDynamicColor,
+        )
     }
 
     /** Returns whether [uiMode] explicitly represents night mode. Undefined modes use the light icon. */
@@ -32,84 +55,80 @@ object LauncherIconManager {
         uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     /** Ensures that exactly the requested launcher alias is enabled. */
-    internal fun sync(context: Context, useDarkIcon: Boolean) {
+    internal fun sync(context: Context, useDarkIcon: Boolean, useDynamicColor: Boolean) {
         val packageManager = context.packageManager
-        val target = launcherComponent(context, if (useDarkIcon) DARK_ALIAS else LIGHT_ALIAS)
-        val other = launcherComponent(context, if (useDarkIcon) LIGHT_ALIAS else DARK_ALIAS)
-        val targetEnabledByDefault = !useDarkIcon
+        val targetName = when {
+            useDynamicColor && useDarkIcon -> DARK_ALIAS
+            useDynamicColor -> LIGHT_ALIAS
+            useDarkIcon -> FIXED_DARK_ALIAS
+            else -> FIXED_LIGHT_ALIAS
+        }
+        val states = aliases.map { alias ->
+            val component = launcherComponent(context, alias.name)
+            AliasState(
+                alias = alias,
+                component = component,
+                enabled = isEffectivelyEnabled(
+                    packageManager,
+                    component,
+                    alias.enabledByDefault,
+                ),
+            )
+        }
+        val target = states.first { it.alias.name == targetName }
+        val others = states.filterNot { it.alias.name == targetName }
 
-        val targetEnabled = isEffectivelyEnabled(packageManager, target, targetEnabledByDefault)
-        val otherEnabled = isEffectivelyEnabled(packageManager, other, !targetEnabledByDefault)
-
-        if (targetEnabled && !otherEnabled) return
+        if (target.enabled && others.none { it.enabled }) return
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 packageManager.setComponentEnabledSettings(
-                    listOf(
+                    states.map { state ->
                         PackageManager.ComponentEnabledSetting(
-                            target,
-                            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                            state.component,
+                            if (state.alias.name == targetName) {
+                                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                            } else {
+                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                            },
                             PackageManager.DONT_KILL_APP,
-                        ),
-                        PackageManager.ComponentEnabledSetting(
-                            other,
-                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                            PackageManager.DONT_KILL_APP,
-                        ),
-                    )
+                        )
+                    }
                 )
             } else {
-                syncBeforeApi33(packageManager, target, other, targetEnabled, otherEnabled)
+                syncBeforeApi33(packageManager, target, others)
             }
-            Log.i(TAG, if (useDarkIcon) "🌙 Dark launcher icon enabled" else "☀️ Light launcher icon enabled")
+            val theme = if (useDarkIcon) "dark" else "light"
+            val colour = if (useDynamicColor) "dynamic" else "fixed"
+            Log.i(TAG, "🎨 ${colour.replaceFirstChar(Char::titlecase)} $theme launcher icon enabled")
         } catch (error: RuntimeException) {
             Log.e(TAG, "❌ Unable to switch launcher icon", error)
         }
     }
 
-    /** Enables the target before disabling the other alias so a launcher entry always remains available. */
+    /** Enables the target before disabling other aliases so a launcher entry always remains available. */
     private fun syncBeforeApi33(
         packageManager: PackageManager,
-        target: ComponentName,
-        other: ComponentName,
-        targetEnabled: Boolean,
-        otherEnabled: Boolean,
+        target: AliasState,
+        others: List<AliasState>,
     ) {
-        val previousTargetState = packageManager.getComponentEnabledSetting(target)
-        var targetStateChanged = false
-        try {
-            if (!targetEnabled) {
-                packageManager.setComponentEnabledSetting(
-                    target,
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP,
-                )
-                targetStateChanged = true
-            }
-            if (otherEnabled) {
-                packageManager.setComponentEnabledSetting(
-                    other,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP,
-                )
-            }
-        } catch (error: RuntimeException) {
-            // A failed disable can otherwise leave two launcher entries. Restore the target's
-            // original explicit/default state; the next sync will retry the complete operation.
-            if (targetStateChanged) {
-                runCatching {
-                    packageManager.setComponentEnabledSetting(
-                        target,
-                        previousTargetState,
-                        PackageManager.DONT_KILL_APP,
-                    )
-                }.onFailure { rollbackError ->
-                    Log.e(TAG, "❌ Unable to roll back launcher icon change", rollbackError)
-                }
-            }
-            throw error
+        if (!target.enabled) {
+            packageManager.setComponentEnabledSetting(
+                target.component,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP,
+            )
         }
+        others.filter { it.enabled }.forEach { state ->
+            packageManager.setComponentEnabledSetting(
+                state.component,
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP,
+            )
+        }
+        // If disabling an old alias throws, the target deliberately remains enabled. Rolling it
+        // back could leave no launcher entry when another old alias was already disabled. A later
+        // sync will repair any duplicate entries without making the app inaccessible.
     }
 
     private fun isEffectivelyEnabled(

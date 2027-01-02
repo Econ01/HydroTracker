@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fixed-blue fallback for devices without Material You dynamic colours. -->
+    <color name="ic_launcher_droplet_dynamic_light">#0077BE</color>
+    <color name="ic_launcher_droplet_dynamic_dark">#0077BE</color>
+</resources>
