@@ -851,6 +851,7 @@ fun HydroTrackerApp(
                                 isDynamicColorAvailable = themeViewModel.isDynamicColorAvailable(),
                                 onColorSourceChange = themeViewModel::setColorSource,
                                 onDynamicLauncherIconColorChange = themeViewModel::setDynamicLauncherIconColor,
+                                onShowLauncherIconProgressChange = themeViewModel::setShowLauncherIconProgress,
                                 onDarkModeChange = themeViewModel::updateDarkModePreference,
                                 onPureBlackChange = themeViewModel::updatePureBlackPreference,
                                 onAmoledBordersChange = themeViewModel::updateAmoledBordersPreference,

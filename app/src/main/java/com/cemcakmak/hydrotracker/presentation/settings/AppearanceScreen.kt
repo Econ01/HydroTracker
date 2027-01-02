@@ -106,6 +106,7 @@ fun AppearanceScreen(
     isDynamicColorAvailable: Boolean = true,
     onColorSourceChange: (ColorSource) -> Unit = {},
     onDynamicLauncherIconColorChange: (Boolean) -> Unit = {},
+    onShowLauncherIconProgressChange: (Boolean) -> Unit = {},
     onDarkModeChange: (DarkModePreference) -> Unit = {},
     onPureBlackChange: (Boolean) -> Unit = {},
     onAmoledBordersChange: (Boolean) -> Unit = {},
@@ -211,7 +212,9 @@ fun AppearanceScreen(
 
                 LauncherIconSection(
                     enabled = themePreferences.useDynamicLauncherIconColor,
-                    onEnabledChange = onDynamicLauncherIconColorChange
+                    onEnabledChange = onDynamicLauncherIconColorChange,
+                    showProgress = themePreferences.showLauncherIconProgress,
+                    onShowProgressChange = onShowLauncherIconProgressChange
                 )
 
                 WidgetSection(onNavigateToWidget = onNavigateToWidget)
@@ -1186,7 +1189,9 @@ private fun EdgeEffectBottomSheet(
 @Composable
 private fun LauncherIconSection(
     enabled: Boolean,
-    onEnabledChange: (Boolean) -> Unit
+    onEnabledChange: (Boolean) -> Unit,
+    showProgress: Boolean,
+    onShowProgressChange: (Boolean) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1195,7 +1200,7 @@ private fun LauncherIconSection(
         Column {
             SettingsGroupCard(
                 index = 0,
-                size = 1
+                size = 2
             ) {
                 Row(
                     modifier = Modifier
@@ -1247,6 +1252,73 @@ private fun LauncherIconSection(
                     )
                 }
             }
+            LauncherProgressCard(
+                enabled = showProgress,
+                onEnabledChange = onShowProgressChange
+            )
+        }
+    }
+}
+
+@Composable
+private fun LauncherProgressCard(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    SettingsGroupCard(index = 1, size = 2) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Crossfade(
+                targetState = enabled,
+                animationSpec = tween(400),
+                label = "launcherProgressIcon"
+            ) { showProgress ->
+                Icon(
+                    imageVector = if (showProgress) {
+                        ImageVector.vectorResource(R.drawable.water_filled)
+                    } else {
+                        ImageVector.vectorResource(R.drawable.water)
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.launcher_icon_progress),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.launcher_icon_progress_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = { checked ->
+                    haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    onEnabledChange(checked)
+                },
+                thumbContent = if (enabled) {
+                    {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.check_filled),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                }
+            )
         }
     }
 }
@@ -1646,6 +1718,9 @@ fun AppearanceScreenWithAppBarPreview() {
             },
             onDynamicLauncherIconColorChange = { enabled ->
                 previewPreferences = previewPreferences.copy(useDynamicLauncherIconColor = enabled)
+            },
+            onShowLauncherIconProgressChange = { enabled ->
+                previewPreferences = previewPreferences.copy(showLauncherIconProgress = enabled)
             },
             onDarkModeChange = { mode ->
                 previewPreferences = previewPreferences.copy(darkMode = mode)

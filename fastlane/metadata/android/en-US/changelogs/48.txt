@@ -1,0 +1,1 @@
+The launcher icon now follows your device's light and dark themes. The droplet can match your current system colour and fill in 10% steps as you approach your daily goal. Progress also works with themed icons. Dynamic colour and progress can be adjusted separately in Appearance settings.

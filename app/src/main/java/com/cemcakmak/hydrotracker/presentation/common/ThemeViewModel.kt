@@ -84,6 +84,16 @@ class ThemeViewModel(private val userRepository: UserRepository) : ViewModel() {
         }
     }
 
+    fun setShowLauncherIconProgress(enabled: Boolean) {
+        viewModelScope.launch {
+            val newPreferences = _themePreferences.value.copy(
+                showLauncherIconProgress = enabled
+            )
+            _themePreferences.value = newPreferences
+            userRepository.updateThemePreferences(newPreferences)
+        }
+    }
+
     fun updateWeekStartDay(weekStartDay: WeekStartDay) {
         viewModelScope.launch {
             val newPreferences = _themePreferences.value.copy(

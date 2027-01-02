@@ -37,6 +37,7 @@ data class ThemePreferences(
     val darkMode: DarkModePreference = DarkModePreference.SYSTEM,
     val colorSource: ColorSource = ColorSource.DYNAMIC_COLOR,
     val useDynamicLauncherIconColor: Boolean = true,
+    val showLauncherIconProgress: Boolean = true,
     val weekStartDay: WeekStartDay = WeekStartDay.SYSTEM,
     val timeFormat: TimeFormat = TimeFormat.SYSTEM, // 12/24-hour display preference
     val dateFormat: DateFormatPattern = DateFormatPattern.SYSTEM, // Date display pattern preference

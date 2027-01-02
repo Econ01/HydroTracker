@@ -79,12 +79,13 @@ class AppPreferencesSerializerTest {
     }
 
     @Test
-    fun `existing documents enable launcher dynamic colour by default`() = runBlocking {
+    fun `existing documents enable launcher dynamic colour and progress by default`() = runBlocking {
         val preferences = AppPreferencesSerializer.readFrom(
             ByteArrayInputStream(EXISTING_PROFILE_JSON.toByteArray())
         )
 
         assertTrue(preferences.theme.useDynamicLauncherIconColor)
+        assertTrue(preferences.theme.showLauncherIconProgress)
     }
 
     @Test
@@ -93,6 +94,7 @@ class AppPreferencesSerializerTest {
             theme = ThemePreferences(
                 colorSource = ColorSource.HYDRO_THEME,
                 useDynamicLauncherIconColor = false,
+                showLauncherIconProgress = false,
             )
         )
         val output = ByteArrayOutputStream()
@@ -104,6 +106,7 @@ class AppPreferencesSerializerTest {
 
         assertEquals(ColorSource.HYDRO_THEME, restored.theme.colorSource)
         assertFalse(restored.theme.useDynamicLauncherIconColor)
+        assertFalse(restored.theme.showLauncherIconProgress)
     }
 
     private fun testProfile() = UserProfile(

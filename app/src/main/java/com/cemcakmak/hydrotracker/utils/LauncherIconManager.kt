@@ -7,18 +7,15 @@ import android.content.res.Configuration
 import android.os.Build
 import android.util.Log
 import com.cemcakmak.hydrotracker.MainActivity
+import kotlin.math.floor
 
-/**
- * Selects the regular launcher icon for the device's night mode and dynamic-colour preference.
- *
- * The real activity always remains enabled. Only launcher aliases are switched, so existing
- * explicit intents to [MainActivity] continue to work with every icon variant.
- */
+/** Selects the regular launcher icon for the system theme, colour preference and hydration bucket. */
 object LauncherIconManager {
     internal const val LIGHT_ALIAS = "LauncherLight"
     internal const val DARK_ALIAS = "LauncherDark"
     internal const val FIXED_LIGHT_ALIAS = "LauncherFixedLight"
     internal const val FIXED_DARK_ALIAS = "LauncherFixedDark"
+    internal const val PROGRESS_LEVELS = 10
 
     private const val TAG = "LauncherIconManager"
 
@@ -32,21 +29,34 @@ object LauncherIconManager {
 
     // LauncherLight is the sole manifest-enabled entry. Its resources use a fixed-blue fallback
     // below Android 12, so default-on dynamic colour remains safe on every supported API level.
-    private val aliases = listOf(
-        Alias(LIGHT_ALIAS, enabledByDefault = true),
-        Alias(DARK_ALIAS),
-        Alias(FIXED_LIGHT_ALIAS),
-        Alias(FIXED_DARK_ALIAS),
-    )
+    private val aliases = buildList {
+        add(Alias(LIGHT_ALIAS, enabledByDefault = true))
+        add(Alias(DARK_ALIAS))
+        add(Alias(FIXED_LIGHT_ALIAS))
+        add(Alias(FIXED_DARK_ALIAS))
+        for (level in 0 until 100 step PROGRESS_LEVELS) {
+            add(Alias(progressAliasName(LIGHT_ALIAS, level)))
+            add(Alias(progressAliasName(DARK_ALIAS, level)))
+            add(Alias(progressAliasName(FIXED_LIGHT_ALIAS, level)))
+            add(Alias(progressAliasName(FIXED_DARK_ALIAS, level)))
+        }
+    }
 
-    /** Applies the current system theme and the independent launcher dynamic-colour preference. */
-    fun syncWithSystemTheme(context: Context, useDynamicColor: Boolean) {
+    /** Applies the current system theme and independent launcher preferences. */
+    fun syncWithSystemTheme(
+        context: Context,
+        useDynamicColor: Boolean,
+        showProgress: Boolean,
+        progressBucket: Int,
+    ) {
         val applicationContext = context.applicationContext
         val uiMode = applicationContext.resources.configuration.uiMode
         sync(
             context = applicationContext,
             useDarkIcon = usesDarkIcon(uiMode),
             useDynamicColor = useDynamicColor,
+            showProgress = showProgress,
+            progressBucket = progressBucket,
         )
     }
 
@@ -54,15 +64,47 @@ object LauncherIconManager {
     internal fun usesDarkIcon(uiMode: Int): Boolean =
         uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
-    /** Ensures that exactly the requested launcher alias is enabled. */
-    internal fun sync(context: Context, useDarkIcon: Boolean, useDynamicColor: Boolean) {
-        val packageManager = context.packageManager
-        val targetName = when {
+    /** Rounds progress down to ten-per cent buckets and reserves the full icon for goal completion. */
+    internal fun progressBucket(progress: Float, isGoalAchieved: Boolean): Int {
+        if (isGoalAchieved) return 100
+        if (!progress.isFinite() || progress <= 0f) return 0
+        return (floor(progress.toDouble() * PROGRESS_LEVELS).toInt() * PROGRESS_LEVELS)
+            .coerceIn(0, 90)
+    }
+
+    /** Resolves the stable alias identifier for a particular icon state. */
+    internal fun targetAliasName(
+        useDarkIcon: Boolean,
+        useDynamicColor: Boolean,
+        showProgress: Boolean,
+        progressBucket: Int,
+    ): String {
+        val base = when {
             useDynamicColor && useDarkIcon -> DARK_ALIAS
             useDynamicColor -> LIGHT_ALIAS
             useDarkIcon -> FIXED_DARK_ALIAS
             else -> FIXED_LIGHT_ALIAS
         }
+        val bucket = (progressBucket.coerceIn(0, 100) / PROGRESS_LEVELS) * PROGRESS_LEVELS
+        if (!showProgress || bucket == 100) return base
+        return progressAliasName(base, bucket)
+    }
+
+    /** Ensures that exactly the requested launcher alias is enabled. */
+    internal fun sync(
+        context: Context,
+        useDarkIcon: Boolean,
+        useDynamicColor: Boolean,
+        showProgress: Boolean,
+        progressBucket: Int,
+    ) {
+        val packageManager = context.packageManager
+        val targetName = targetAliasName(
+            useDarkIcon = useDarkIcon,
+            useDynamicColor = useDynamicColor,
+            showProgress = showProgress,
+            progressBucket = progressBucket,
+        )
         val states = aliases.map { alias ->
             val component = launcherComponent(context, alias.name)
             AliasState(
@@ -100,11 +142,15 @@ object LauncherIconManager {
             }
             val theme = if (useDarkIcon) "dark" else "light"
             val colour = if (useDynamicColor) "dynamic" else "fixed"
-            Log.i(TAG, "🎨 ${colour.replaceFirstChar(Char::titlecase)} $theme launcher icon enabled")
+            val progress = if (showProgress && progressBucket < 100) " $progressBucket%" else ""
+            Log.i(TAG, "🎨 ${colour.replaceFirstChar(Char::titlecase)} $theme$progress launcher icon enabled")
         } catch (error: RuntimeException) {
             Log.e(TAG, "❌ Unable to switch launcher icon", error)
         }
     }
+
+    private fun progressAliasName(base: String, level: Int): String =
+        "${base}Progress${level.toString().padStart(2, '0')}"
 
     /** Enables the target before disabling other aliases so a launcher entry always remains available. */
     private fun syncBeforeApi33(

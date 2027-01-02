@@ -31,7 +31,11 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [33], application = Application::class)
 class LauncherIconManagerTest {
-    private val aliasNames = listOf(LIGHT_ALIAS, DARK_ALIAS, FIXED_LIGHT_ALIAS, FIXED_DARK_ALIAS)
+    private val baseAliases = listOf(LIGHT_ALIAS, DARK_ALIAS, FIXED_LIGHT_ALIAS, FIXED_DARK_ALIAS)
+    private val levels = (0..90 step 10).toList()
+    private val aliasNames = baseAliases + levels.flatMap { level ->
+        baseAliases.map { base -> progressAlias(base, level) }
+    }
     private lateinit var context: Context
     private lateinit var aliases: Map<String, ComponentName>
 
@@ -60,8 +64,100 @@ class LauncherIconManagerTest {
     }
 
     @Test
+    fun `progress rounds down and full requires goal completion`() {
+        assertEquals(100, LauncherIconManager.progressBucket(1f, isGoalAchieved = true))
+        assertEquals(100, LauncherIconManager.progressBucket(2.5f, isGoalAchieved = true))
+        assertEquals(0, LauncherIconManager.progressBucket(0f, isGoalAchieved = false))
+        assertEquals(0, LauncherIconManager.progressBucket(0.099f, isGoalAchieved = false))
+        assertEquals(10, LauncherIconManager.progressBucket(0.1f, isGoalAchieved = false))
+        assertEquals(10, LauncherIconManager.progressBucket(0.199f, isGoalAchieved = false))
+        assertEquals(20, LauncherIconManager.progressBucket(0.2f, isGoalAchieved = false))
+        assertEquals(90, LauncherIconManager.progressBucket(0.999f, isGoalAchieved = false))
+        assertEquals(90, LauncherIconManager.progressBucket(1f, isGoalAchieved = false))
+        assertEquals(0, LauncherIconManager.progressBucket(Float.NaN, isGoalAchieved = false))
+        assertEquals(0, LauncherIconManager.progressBucket(Float.POSITIVE_INFINITY, isGoalAchieved = false))
+    }
+
+    @Test
+    fun `all colour theme and progress combinations select the expected alias`() {
+        for (useDark in listOf(false, true)) {
+            for (useDynamic in listOf(false, true)) {
+                val fullAlias = when {
+                    useDynamic && useDark -> DARK_ALIAS
+                    useDynamic -> LIGHT_ALIAS
+                    useDark -> FIXED_DARK_ALIAS
+                    else -> FIXED_LIGHT_ALIAS
+                }
+                assertEquals(
+                    fullAlias,
+                    LauncherIconManager.targetAliasName(
+                        useDarkIcon = useDark,
+                        useDynamicColor = useDynamic,
+                        showProgress = false,
+                        progressBucket = 50,
+                    ),
+                )
+                assertEquals(
+                    fullAlias,
+                    LauncherIconManager.targetAliasName(
+                        useDarkIcon = useDark,
+                        useDynamicColor = useDynamic,
+                        showProgress = true,
+                        progressBucket = 100,
+                    ),
+                )
+                levels.forEach { level ->
+                    assertEquals(
+                        progressAlias(fullAlias, level),
+                        LauncherIconManager.targetAliasName(
+                            useDarkIcon = useDark,
+                            useDynamicColor = useDynamic,
+                            showProgress = true,
+                            progressBucket = level,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `target selection normalises unexpected bucket values`() {
+        val expectedEmptyIcon = progressAlias(LIGHT_ALIAS, 0)
+        val expectedTenPercentIcon = progressAlias(LIGHT_ALIAS, 10)
+
+        assertTargetAlias(
+            expected = expectedEmptyIcon,
+            actual = LauncherIconManager.targetAliasName(
+                useDarkIcon = false,
+                useDynamicColor = true,
+                showProgress = true,
+                progressBucket = -10,
+            ),
+        )
+        assertTargetAlias(
+            expected = expectedTenPercentIcon,
+            actual = LauncherIconManager.targetAliasName(
+                useDarkIcon = false,
+                useDynamicColor = true,
+                showProgress = true,
+                progressBucket = 19,
+            ),
+        )
+        assertTargetAlias(
+            expected = LIGHT_ALIAS,
+            actual = LauncherIconManager.targetAliasName(
+                useDarkIcon = false,
+                useDynamicColor = true,
+                showProgress = true,
+                progressBucket = 110,
+            ),
+        )
+    }
+
+    @Test
     fun `default dynamic light theme leaves manifest defaults untouched`() {
-        LauncherIconManager.sync(context, useDarkIcon = false, useDynamicColor = true)
+        sync()
 
         aliases.values.forEach { component ->
             assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, state(component))
@@ -70,7 +166,7 @@ class LauncherIconManagerTest {
 
     @Test
     fun `dynamic dark theme preserves MainActivity`() {
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = true)
+        sync(useDark = true)
 
         assertOnlyEnabled(DARK_ALIAS)
         val mainActivity = ComponentName(context, MainActivity::class.java)
@@ -78,35 +174,42 @@ class LauncherIconManagerTest {
     }
 
     @Test
-    fun `fixed light theme selects only its opt-out alias`() {
-        LauncherIconManager.sync(context, useDarkIcon = false, useDynamicColor = false)
-
+    fun `fixed light and dark themes select only their opt-out aliases`() {
+        sync(useDark = false, useDynamic = false)
         assertOnlyEnabled(FIXED_LIGHT_ALIAS)
-    }
 
-    @Test
-    fun `fixed dark theme selects only its opt-out alias`() {
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = false)
-
+        sync(useDark = true, useDynamic = false)
         assertOnlyEnabled(FIXED_DARK_ALIAS)
     }
 
     @Test
     fun `colour toggle does not change the selected background theme`() {
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = true)
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = false)
+        sync(useDark = true, useDynamic = true)
+        sync(useDark = true, useDynamic = false)
         assertOnlyEnabled(FIXED_DARK_ALIAS)
 
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = true)
+        sync(useDark = true, useDynamic = true)
         assertOnlyEnabled(DARK_ALIAS)
     }
 
     @Test
+    fun `partial progress switches aliases and full progress reuses the established icon`() {
+        sync(useDark = false, useDynamic = true, showProgress = true, bucket = 0)
+        assertOnlyEnabled(progressAlias(LIGHT_ALIAS, 0))
+
+        sync(useDark = false, useDynamic = true, showProgress = true, bucket = 50)
+        assertOnlyEnabled(progressAlias(LIGHT_ALIAS, 50))
+
+        sync(useDark = false, useDynamic = true, showProgress = true, bucket = 100)
+        assertOnlyEnabled(LIGHT_ALIAS)
+    }
+
+    @Test
     fun `repeated synchronisation is idempotent`() {
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = true)
+        sync(useDark = true, useDynamic = true, showProgress = true, bucket = 50)
         val originalStates = aliases.mapValues { [_, component] -> state(component) }
 
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = true)
+        sync(useDark = true, useDynamic = true, showProgress = true, bucket = 50)
 
         aliases.forEach { [name, component] ->
             assertEquals(originalStates.getValue(name), state(component))
@@ -114,19 +217,19 @@ class LauncherIconManagerTest {
     }
 
     @Test
-    fun `sync repairs four enabled launcher entries`() {
+    fun `sync repairs all launcher entries enabled simultaneously`() {
         aliases.values.forEach { setState(it, PackageManager.COMPONENT_ENABLED_STATE_ENABLED) }
 
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = true)
+        sync(useDark = true, useDynamic = true, showProgress = true, bucket = 50)
 
-        assertOnlyEnabled(DARK_ALIAS)
+        assertOnlyEnabled(progressAlias(DARK_ALIAS, 50))
     }
 
     @Test
-    fun `sync repairs four disabled launcher entries`() {
+    fun `sync repairs all launcher entries disabled simultaneously`() {
         aliases.values.forEach { setState(it, PackageManager.COMPONENT_ENABLED_STATE_DISABLED) }
 
-        LauncherIconManager.sync(context, useDarkIcon = false, useDynamicColor = false)
+        sync(useDark = false, useDynamic = false)
 
         assertOnlyEnabled(FIXED_LIGHT_ALIAS)
     }
@@ -134,21 +237,21 @@ class LauncherIconManagerTest {
     @Test
     @Config(sdk = [32], application = Application::class)
     fun `legacy component API selects exactly one alias across all variants`() {
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = false)
+        sync(useDark = true, useDynamic = false)
         assertOnlyEnabled(FIXED_DARK_ALIAS)
 
-        LauncherIconManager.sync(context, useDarkIcon = false, useDynamicColor = true)
+        sync(useDark = false, useDynamic = true)
         assertOnlyEnabled(LIGHT_ALIAS)
 
-        LauncherIconManager.sync(context, useDarkIcon = true, useDynamicColor = true)
-        assertOnlyEnabled(DARK_ALIAS)
+        sync(useDark = true, useDynamic = true, showProgress = true, bucket = 50)
+        assertOnlyEnabled(progressAlias(DARK_ALIAS, 50))
 
-        LauncherIconManager.sync(context, useDarkIcon = false, useDynamicColor = false)
+        sync(useDark = false, useDynamic = false)
         assertOnlyEnabled(FIXED_LIGHT_ALIAS)
     }
 
     @Test
-    fun `all adaptive icon variants retain foreground and monochrome layers`() {
+    fun `all full and partial adaptive icons retain their required layers`() {
         listOf(
             R.mipmap.ic_launcher_dynamic,
             R.mipmap.ic_launcher_round_dynamic,
@@ -164,6 +267,16 @@ class LauncherIconManagerTest {
             R.mipmap.ic_launcher_round_dark,
         ).forEach { resource ->
             assertAdaptiveIconLayers(resource, Color.rgb(0x12, 0x12, 0x12))
+        }
+
+        for (level in levels) {
+            for (colour in listOf("dynamic", "fixed")) {
+                for (theme in listOf("light", "dark")) {
+                    val resource = mipmap("ic_launcher_progress_${colour}_${theme}_${suffix(level)}")
+                    val background = if (theme == "dark") Color.rgb(0x12, 0x12, 0x12) else Color.WHITE
+                    assertAdaptiveIconLayers(resource, background)
+                }
+            }
         }
     }
 
@@ -197,26 +310,46 @@ class LauncherIconManagerTest {
     fun `pre-Android 12 dynamic resources fall back to fixed blue`() {
         assertEquals(Color.rgb(0x00, 0x77, 0xBE), colour(R.color.ic_launcher_droplet_dynamic_light))
         assertEquals(Color.rgb(0x00, 0x77, 0xBE), colour(R.color.ic_launcher_droplet_dynamic_dark))
+        assertEquals(Color.rgb(0x00, 0x77, 0xBE), colour(R.color.ic_launcher_droplet_fixed))
     }
 
     @Test
-    fun `launcher aliases target MainActivity with their expected icons`() {
-        val expectedIcons = mapOf(
+    fun `all 44 launcher aliases target MainActivity with their expected icons`() {
+        assertEquals(44, aliases.size)
+        val fullIcons = mapOf(
             LIGHT_ALIAS to R.mipmap.ic_launcher_dynamic,
             DARK_ALIAS to R.mipmap.ic_launcher_dynamic_dark,
             FIXED_LIGHT_ALIAS to R.mipmap.ic_launcher,
             FIXED_DARK_ALIAS to R.mipmap.ic_launcher_dark,
         )
-
-        aliases.forEach { [name, component] ->
-            val info = context.packageManager.getActivityInfo(
-                component,
-                PackageManager.MATCH_DISABLED_COMPONENTS,
-            )
-            assertEquals(MainActivity::class.java.name, info.targetActivity)
-            assertEquals(expectedIcons.getValue(name), info.icon)
-            assertEquals(R.string.app_name, info.labelRes)
+        baseAliases.forEach { name -> assertAlias(name, fullIcons.getValue(name)) }
+        levels.forEach { level ->
+            baseAliases.forEach { base ->
+                val variant = when (base) {
+                    LIGHT_ALIAS -> "dynamic_light"
+                    DARK_ALIAS -> "dynamic_dark"
+                    FIXED_LIGHT_ALIAS -> "fixed_light"
+                    FIXED_DARK_ALIAS -> "fixed_dark"
+                    else -> error("Unknown alias $base")
+                }
+                val icon = mipmap("ic_launcher_progress_${variant}_${suffix(level)}")
+                assertAlias(progressAlias(base, level), icon)
+            }
         }
+    }
+
+    private fun assertAlias(name: String, expectedIcon: Int) {
+        val info = context.packageManager.getActivityInfo(
+            aliases.getValue(name),
+            PackageManager.MATCH_DISABLED_COMPONENTS,
+        )
+        assertEquals(MainActivity::class.java.name, info.targetActivity)
+        assertEquals(expectedIcon, info.icon)
+        assertEquals(R.string.app_name, info.labelRes)
+    }
+
+    private fun assertTargetAlias(expected: String, actual: String) {
+        assertEquals(expected, actual)
     }
 
     private fun assertAdaptiveIconLayers(resource: Int, expectedBackground: Int) {
@@ -239,12 +372,23 @@ class LauncherIconManagerTest {
         else -> component == aliases.getValue(LIGHT_ALIAS)
     }
 
+    private fun sync(
+        useDark: Boolean = false,
+        useDynamic: Boolean = true,
+        showProgress: Boolean = false,
+        bucket: Int = 100,
+    ) {
+        LauncherIconManager.sync(context, useDark, useDynamic, showProgress, bucket)
+    }
+
     private fun component(name: String) = ComponentName(
         context,
         "${MainActivity::class.java.name.substringBeforeLast('.')}.$name",
     )
 
     private fun colour(resource: Int): Int = ResourcesCompat.getColor(context.resources, resource, null)
+
+    private fun mipmap(name: String): Int = R.mipmap::class.java.getField(name).getInt(null)
 
     private fun state(component: ComponentName): Int =
         context.packageManager.getComponentEnabledSetting(component)
@@ -259,5 +403,11 @@ class LauncherIconManagerTest {
 
     private fun resetAliases() {
         aliases.values.forEach { setState(it, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT) }
+    }
+
+    private companion object {
+        fun suffix(level: Int): String = level.toString().padStart(2, '0')
+
+        fun progressAlias(base: String, level: Int): String = "${base}Progress${suffix(level)}"
     }
 }

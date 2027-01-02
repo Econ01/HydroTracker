@@ -86,6 +86,7 @@ class PrefsMigrationTest {
         assertEquals(DarkModePreference.DARK, result.theme.darkMode)
         assertEquals(ColorSource.HYDRO_THEME, result.theme.colorSource)
         assertTrue(result.theme.useDynamicLauncherIconColor)
+        assertTrue(result.theme.showLauncherIconProgress)
         assertEquals(AppFont.OUTFIT, result.theme.appFont)
         assertTrue(result.theme.autoHideNavBar)
         assertEquals(NavBarLabelMode.SELECTED, result.theme.navBarLabelMode)
