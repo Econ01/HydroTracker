@@ -547,6 +547,10 @@
     <string name="color_source_hydro">HydroTracker 主题蓝</string>
     <string name="color_source_dynamic">动态颜色</string>
     <string name="color_source_dynamic_desc">来自你壁纸的颜色</string>
+    <string name="launcher_icon_dynamic_colour">Dynamic Launcher Icon Colour</string>
+    <string name="launcher_icon_dynamic_colour_desc">System primary colour for the launcher droplet</string>
+    <string name="launcher_icon_progress">Launcher Icon Progress</string>
+    <string name="launcher_icon_progress_desc" formatted="false">Fill the droplet in 10% steps</string>
     <!-- Week start day -->
     <string name="weekday_sunday">星期日</string>
     <string name="weekday_monday">星期一</string>
