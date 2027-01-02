@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.cemcakmak.hydrotracker.BuildConfig
+import com.cemcakmak.hydrotracker.HydroTrackerApplication
 import com.cemcakmak.hydrotracker.data.database.dao.WaterIntakeDao
 import com.cemcakmak.hydrotracker.data.database.dao.DailySummaryDao
 import com.cemcakmak.hydrotracker.data.database.dao.MostUsedQuickAddCombo
@@ -61,6 +62,12 @@ class WaterIntakeRepository(
         internal const val HEALTH_CONNECT_DUPLICATE_TIME_WINDOW_MILLIS = 5 * 60 * 1000L
     }
 
+    /** Requests the launcher sync without blocking the existing home-screen widget refresh. */
+    private suspend fun refreshProgressSurfaces() {
+        (context.applicationContext as? HydroTrackerApplication)?.requestLauncherIconSync()
+        HydroWidgetUpdater.updateAll(context)
+    }
+
     // Get today's user day string based on the configured day boundary.
     private suspend fun getTodayUserDayString(): String {
         val userProfile = userRepository.userProfile.first()
@@ -100,7 +107,7 @@ class WaterIntakeRepository(
         val dayEndMode = userProfile.dayEndMode
         if (UserDayCalculator.hasNewUserDayStarted(lastCheckTime, dayEndTime, dayEndMode)) {
             // New user day has started, update widgets to reflect reset
-            HydroWidgetUpdater.updateAll(context)
+            refreshProgressSurfaces()
 
             // Reset the per-day notification engagement state (ignored count and manual suspend).
             HydroNotificationScheduler.resetNotificationEngagementState(context)
@@ -180,7 +187,7 @@ class WaterIntakeRepository(
             Log.i(TAG, "✅ Rebuilt ${distinctDates.size} daily summaries")
 
             // Refresh widgets and record completion.
-            HydroWidgetUpdater.updateAll(context)
+            refreshProgressSurfaces()
             userRepository.updateDateBoundaryMigratedVersion(2)
             Log.i(TAG, "🎉 User-day boundary migration v2 complete")
         } catch (e: Exception) {
@@ -223,7 +230,7 @@ class WaterIntakeRepository(
 
             // Update widgets after successful water intake
             Log.d(TAG, "🔄 Updating widgets...")
-            HydroWidgetUpdater.updateAll(context)
+            refreshProgressSurfaces()
 
             // Sync to Health Connect if enabled with UI feedback
             Log.d(TAG, "🏥 Initiating Health Connect sync...")
@@ -249,7 +256,7 @@ class WaterIntakeRepository(
 
                 // Update widgets after hiding
                 Log.d(TAG, "🔄 Updating widgets...")
-                HydroWidgetUpdater.updateAll(context)
+                refreshProgressSurfaces()
 
                 Log.i(TAG, "👁️ External entry hidden successfully: ${entry.amount}ml")
                 Result.success(Unit)
@@ -262,7 +269,7 @@ class WaterIntakeRepository(
 
                 // Update widgets after successful deletion
                 Log.d(TAG, "🔄 Updating widgets...")
-                HydroWidgetUpdater.updateAll(context)
+                refreshProgressSurfaces()
 
                 // Handle Health Connect delete using proper API
                 Log.d(TAG, "🏥 Deleting entry from Health Connect...")
@@ -286,7 +293,7 @@ class WaterIntakeRepository(
 
             // Update widgets after unhiding
             Log.d(TAG, "🔄 Updating widgets...")
-            HydroWidgetUpdater.updateAll(context)
+            refreshProgressSurfaces()
 
             Log.i(TAG, "👁️ Water intake unhidden successfully: ${entry.amount}ml")
             Result.success(Unit)
@@ -347,7 +354,7 @@ class WaterIntakeRepository(
 
             // Update widgets after successful update
             Log.d(TAG, "🔄 Updating widgets...")
-            HydroWidgetUpdater.updateAll(context)
+            refreshProgressSurfaces()
 
             // Re-sync updated entry to Health Connect using delete + add pattern
             Log.d(TAG, "🏥 Re-syncing updated entry to Health Connect...")
@@ -476,7 +483,7 @@ class WaterIntakeRepository(
 
         // Update widgets after importing
         Log.d(TAG, "🔄 Updating widgets after import...")
-        HydroWidgetUpdater.updateAll(context)
+        refreshProgressSurfaces()
 
         Log.i(TAG, "✅ Imported entry saved with ID: $entryId")
         entryId
@@ -573,7 +580,7 @@ class WaterIntakeRepository(
         try {
             waterIntakeDao.deleteAllEntries()
             dailySummaryDao.deleteAllSummaries()
-            HydroWidgetUpdater.updateAll(context)
+            refreshProgressSurfaces()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -604,7 +611,7 @@ class WaterIntakeRepository(
 
             affectedDates.forEach { updateDailySummaryForDate(it) }
 
-            HydroWidgetUpdater.updateAll(context)
+            refreshProgressSurfaces()
             Result.success(deleted)
         } catch (e: Exception) {
             Result.failure(e)

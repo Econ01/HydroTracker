@@ -105,6 +105,8 @@ fun AppearanceScreen(
     onHapticsEnabledChange: (Boolean) -> Unit = {},
     isDynamicColorAvailable: Boolean = true,
     onColorSourceChange: (ColorSource) -> Unit = {},
+    onDynamicLauncherIconColorChange: (Boolean) -> Unit = {},
+    onShowLauncherIconProgressChange: (Boolean) -> Unit = {},
     onDarkModeChange: (DarkModePreference) -> Unit = {},
     onPureBlackChange: (Boolean) -> Unit = {},
     onAmoledBordersChange: (Boolean) -> Unit = {},
@@ -206,6 +208,13 @@ fun AppearanceScreen(
                 FontSection(
                     selectedFont = themePreferences.appFont,
                     onOpenFontSheet = { showFontSheet = true }
+                )
+
+                LauncherIconSection(
+                    enabled = themePreferences.useDynamicLauncherIconColor,
+                    onEnabledChange = onDynamicLauncherIconColorChange,
+                    showProgress = themePreferences.showLauncherIconProgress,
+                    onShowProgressChange = onShowLauncherIconProgressChange
                 )
 
                 WidgetSection(onNavigateToWidget = onNavigateToWidget)
@@ -1178,6 +1187,191 @@ private fun EdgeEffectBottomSheet(
 }
 
 @Composable
+private fun LauncherIconSection(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit,
+    showProgress: Boolean,
+    onShowProgressChange: (Boolean) -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader(stringResource(R.string.appearance_home_header))
+
+        Column {
+            SettingsGroupCard(
+                index = 0,
+                size = 2
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Crossfade(
+                        targetState = enabled,
+                        animationSpec = tween(400),
+                        label = "autoHideIcon"
+                    ) { on ->
+                        Icon(
+                            imageVector = if (on) ImageVector.vectorResource(R.drawable.water_filled) else ImageVector.vectorResource(R.drawable.water),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.launcher_icon_dynamic_colour),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(R.string.launcher_icon_dynamic_colour_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = enabled,
+                        onCheckedChange = { checked ->
+                            haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                            onEnabledChange(checked)
+                        },
+                        thumbContent = if (enabled) {
+                            {
+                                Icon(
+                                    imageVector = ImageVector.vectorResource(R.drawable.check_filled),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    )
+                }
+            }
+            LauncherProgressCard(
+                enabled = showProgress,
+                onEnabledChange = onShowProgressChange
+            )
+        }
+    }
+}
+
+@Composable
+private fun LauncherProgressCard(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    SettingsGroupCard(index = 1, size = 2) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Crossfade(
+                targetState = enabled,
+                animationSpec = tween(400),
+                label = "launcherProgressIcon"
+            ) { showProgress ->
+                Icon(
+                    imageVector = if (showProgress) {
+                        ImageVector.vectorResource(R.drawable.water_filled)
+                    } else {
+                        ImageVector.vectorResource(R.drawable.water)
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.launcher_icon_progress),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.launcher_icon_progress_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = { checked ->
+                    haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    onEnabledChange(checked)
+                },
+                thumbContent = if (enabled) {
+                    {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.check_filled),
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun WidgetSection(onNavigateToWidget: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingsSectionHeader(stringResource(R.string.appearance_widget_section_title))
+        SettingsGroupCard(
+            index = 0,
+            size = 1,
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                onNavigateToWidget()
+            }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.widgets_filled),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.appearance_widget_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.appearance_widget_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.keyboard_arrow_right_filled),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun FeedbackSection(
     isHapticsEnabled: Boolean,
     onHapticsEnabledChange: (Boolean) -> Unit,
@@ -1374,54 +1568,6 @@ private fun FeedbackSection(
 }
 
 @Composable
-private fun WidgetSection(onNavigateToWidget: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsSectionHeader(stringResource(R.string.appearance_widget_section_title))
-        SettingsGroupCard(
-            index = 0,
-            size = 1,
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                onNavigateToWidget()
-            }
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.widgets_filled),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.appearance_widget_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.appearance_widget_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.keyboard_arrow_right_filled),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun FontSection(
     selectedFont: AppFont,
     onOpenFontSheet: () -> Unit
@@ -1569,6 +1715,12 @@ fun AppearanceScreenWithAppBarPreview() {
             isDynamicColorAvailable = true,
             onColorSourceChange = { source ->
                 previewPreferences = previewPreferences.copy(colorSource = source)
+            },
+            onDynamicLauncherIconColorChange = { enabled ->
+                previewPreferences = previewPreferences.copy(useDynamicLauncherIconColor = enabled)
+            },
+            onShowLauncherIconProgressChange = { enabled ->
+                previewPreferences = previewPreferences.copy(showLauncherIconProgress = enabled)
             },
             onDarkModeChange = { mode ->
                 previewPreferences = previewPreferences.copy(darkMode = mode)

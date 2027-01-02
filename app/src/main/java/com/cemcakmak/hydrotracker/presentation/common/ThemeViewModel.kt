@@ -74,6 +74,26 @@ class ThemeViewModel(private val userRepository: UserRepository) : ViewModel() {
         }
     }
 
+    fun setDynamicLauncherIconColor(enabled: Boolean) {
+        viewModelScope.launch {
+            val newPreferences = _themePreferences.value.copy(
+                useDynamicLauncherIconColor = enabled
+            )
+            _themePreferences.value = newPreferences
+            userRepository.updateThemePreferences(newPreferences)
+        }
+    }
+
+    fun setShowLauncherIconProgress(enabled: Boolean) {
+        viewModelScope.launch {
+            val newPreferences = _themePreferences.value.copy(
+                showLauncherIconProgress = enabled
+            )
+            _themePreferences.value = newPreferences
+            userRepository.updateThemePreferences(newPreferences)
+        }
+    }
+
     fun updateWeekStartDay(weekStartDay: WeekStartDay) {
         viewModelScope.launch {
             val newPreferences = _themePreferences.value.copy(

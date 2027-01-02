@@ -4,10 +4,13 @@ import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cemcakmak.hydrotracker.data.models.ActivityLevel
 import com.cemcakmak.hydrotracker.data.models.AgeGroup
+import com.cemcakmak.hydrotracker.data.models.ColorSource
 import com.cemcakmak.hydrotracker.data.models.Gender
+import com.cemcakmak.hydrotracker.data.models.ThemePreferences
 import com.cemcakmak.hydrotracker.data.models.UserProfile
 import com.cemcakmak.hydrotracker.data.models.WidgetPreferences
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,6 +76,37 @@ class AppPreferencesSerializerTest {
         assertFalse(restored.widget.showBeverageSegmentGaps)
         assertTrue(restored.widget.useVibrantColors)
         assertFalse(restored.widget.showSuccessAtGoal)
+    }
+
+    @Test
+    fun `existing documents enable launcher dynamic colour and progress by default`() = runBlocking {
+        val preferences = AppPreferencesSerializer.readFrom(
+            ByteArrayInputStream(EXISTING_PROFILE_JSON.toByteArray())
+        )
+
+        assertTrue(preferences.theme.useDynamicLauncherIconColor)
+        assertTrue(preferences.theme.showLauncherIconProgress)
+    }
+
+    @Test
+    fun `launcher colour opt out is independent of app colour source`() = runBlocking {
+        val original = AppPreferences(
+            theme = ThemePreferences(
+                colorSource = ColorSource.HYDRO_THEME,
+                useDynamicLauncherIconColor = false,
+                showLauncherIconProgress = false,
+            )
+        )
+        val output = ByteArrayOutputStream()
+
+        AppPreferencesSerializer.writeTo(original, output)
+        val restored = AppPreferencesSerializer.readFrom(
+            ByteArrayInputStream(output.toByteArray())
+        )
+
+        assertEquals(ColorSource.HYDRO_THEME, restored.theme.colorSource)
+        assertFalse(restored.theme.useDynamicLauncherIconColor)
+        assertFalse(restored.theme.showLauncherIconProgress)
     }
 
     private fun testProfile() = UserProfile(

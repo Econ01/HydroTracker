@@ -553,6 +553,10 @@
     <string name="color_source_hydro">HydroTracker Blue</string>
     <string name="color_source_dynamic">Dynamic Colors</string>
     <string name="color_source_dynamic_desc">Colors from your wallpaper</string>
+    <string name="launcher_icon_dynamic_colour">Dynamic Launcher Icon Colour</string>
+    <string name="launcher_icon_dynamic_colour_desc">System primary colour for the launcher droplet</string>
+    <string name="launcher_icon_progress">Launcher Icon Progress</string>
+    <string name="launcher_icon_progress_desc" formatted="false">Fill the droplet in 10% steps</string>
     <!-- Week start day -->
     <string name="weekday_sunday">Sunday</string>
     <string name="weekday_monday">Monday</string>

@@ -39,6 +39,7 @@
     </queries>
 
     <application
+        android:name=".HydroTrackerApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -55,17 +56,632 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:configChanges="uiMode|density|fontScale|locale|layoutDirection|screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|navigation" >
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
             <!-- Health Connect permissions rationale intent filter -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
         </activity>
+
+        <!-- Regular launcher icons follow the system theme. The original component names carry
+             the default dynamic colours; fixed aliases preserve the blue-droplet opt-out.
+             MainActivity remains enabled for explicit notification and Health Connect intents. -->
+        <activity-alias
+            android:name=".LauncherLight"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dynamic"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round_dynamic"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dynamic_dark"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round_dynamic_dark"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dark"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round_dark"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- BEGIN GENERATED LAUNCHER PROGRESS ALIASES -->
+        <activity-alias
+            android:name=".LauncherLightProgress00"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_00"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_00"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress00"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_00"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_00"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress00"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_00"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_00"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress00"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_00"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_00"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_10"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_10"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_10"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_10"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_10"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_10"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_10"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_10"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress20"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_20"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_20"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress20"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_20"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_20"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress20"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_20"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_20"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress20"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_20"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_20"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress30"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_30"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_30"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress30"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_30"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_30"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress30"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_30"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_30"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress30"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_30"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_30"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress40"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_40"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_40"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress40"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_40"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_40"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress40"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_40"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_40"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress40"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_40"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_40"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress50"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_50"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_50"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress50"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_50"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_50"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress50"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_50"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_50"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress50"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_50"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_50"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress60"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_60"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_60"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress60"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_60"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_60"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress60"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_60"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_60"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress60"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_60"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_60"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress70"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_70"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_70"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress70"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_70"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_70"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress70"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_70"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_70"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress70"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_70"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_70"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress80"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_80"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_80"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress80"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_80"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_80"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress80"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_80"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_80"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress80"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_80"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_80"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherLightProgress90"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_light_90"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_light_90"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDarkProgress90"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_dynamic_dark_90"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_dynamic_dark_90"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedLightProgress90"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_light_90"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_light_90"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherFixedDarkProgress90"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_progress_fixed_dark_90"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_progress_fixed_dark_90"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- END GENERATED LAUNCHER PROGRESS ALIASES -->
 
         <!-- Health Connect permission usage activity for Android 14+ -->
         <activity-alias

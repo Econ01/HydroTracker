@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Exact system primary roles used by Compose starting with Android 14. -->
+    <color name="ic_launcher_droplet_dynamic_light">@android:color/system_primary_light</color>
+    <color name="ic_launcher_droplet_dynamic_dark">@android:color/system_primary_dark</color>
+</resources>

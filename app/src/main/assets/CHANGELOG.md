@@ -1,3 +1,12 @@
+[2.3]
+Added
+- Launcher icon background now follows your device's light and dark themes
+- The droplet can match your device's current theme colour
+- Watch the droplet fill in 10% steps as you approach your daily goal, including with themed icons
+
+Changed
+- Dynamic icon colour and droplet progress can be adjusted separately in Appearance settings
+
 [2.2]
 Added
 - HydroTracker Immersive: a new resizable widget with horizontal one-row and larger vertical layouts, Squircle or launcher-shaped containers, quick add, and a goal celebration
