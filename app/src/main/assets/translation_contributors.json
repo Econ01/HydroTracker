@@ -168,6 +168,19 @@
       "approvedWords": 476
     },
     {
+      "id": 18062491,
+      "name": "raidon-btw",
+      "username": "raidon-btw",
+      "languages": [
+        {
+          "id": "tr",
+          "name": "Turkish"
+        }
+      ],
+      "translatedWords": 91,
+      "approvedWords": 0
+    },
+    {
       "id": 17777861,
       "name": "Priscilia Gonthier (pgonthier)",
       "username": "pgonthier",
